@@ -541,13 +541,19 @@ function connectWebSocket() {
         handleServerSession(data.sessionId);
       }
 
+      const hasConfig = (data.type === 'config' || data.type === 'init') && data.config;
+      if (hasConfig) {
+        applyConfig(data.config, false);
+      }
+
       const shouldAnimate = data.type === 'gift' || data.type === 'giftLeaderboard';
-      if (data.type === 'config' && data.config) applyConfig(data.config);
-      if (data.type === 'init' && data.config) applyConfig(data.config);
-      if (data.topGifters) {
+      if (Array.isArray(data.topGifters)) {
         currentTopGifters = data.topGifters;
         renderGifts(shouldAnimate);
+      } else if (hasConfig) {
+        renderGifts(false);
       }
+
       if (data.type === 'gift') {
         triggerGiftCelebration(data);
       }

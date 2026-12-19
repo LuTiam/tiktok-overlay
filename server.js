@@ -31,10 +31,25 @@ function resolveAppBaseDir() {
 
 const APP_BASE_DIR = resolveAppBaseDir();
 const IS_RENDER = Boolean(process.env.RENDER);
+const PUBLIC_URL = String(process.env.RENDER_EXTERNAL_URL || 'https://tiktok-overlay-1a0j.onrender.com').replace(/\/+$/, '');
 const DATA_BASE_DIR = IS_RENDER
     ? path.resolve('/tmp', 'tiktok-overlay-data')
     : APP_BASE_DIR;
 const SERVER_SESSION_ID = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+const MAX_AUDIO_DATA_URL_LEN = 2_500_000;
+
+// ==========================================
+// 🔁 ระบบ Reconnect 5 รอบ + ล้างสถิติค้าง 10 นาที
+// ==========================================
+const MAX_AUTO_RECONNECT_ATTEMPTS = 5;
+const STALE_STATS_TTL_MS = 10 * 60 * 1000;
+const RECONNECT_DELAYS_MS = [3000, 6000, 12000, 20000, 30000];
+
+let autoReconnectTimer = null;
+let autoReconnectAttempts = 0;
+let autoReconnectUsername = '';
+let disconnectedAt = 0;
+let staleStatsCleanupTimer = null;
 
 fs.mkdirSync(DATA_BASE_DIR, { recursive: true });
 
@@ -42,7 +57,7 @@ fs.mkdirSync(DATA_BASE_DIR, { recursive: true });
 // 🔐 โหลดค่าจากไฟล์ .env (Euler Stream API Key เท่านั้น)
 // ==========================================
 const ENV_FILE = path.resolve(APP_BASE_DIR, '.env');
-if (fs.existsSync(ENV_FILE)) {
+if (!IS_RENDER && fs.existsSync(ENV_FILE)) {
     const rawEnv = fs.readFileSync(ENV_FILE, 'utf-8');
     for (const line of rawEnv.split(/\r?\n/)) {
         const trimmed = line.trim();
@@ -199,7 +214,8 @@ function sanitizeGiftSoundRules(rawRules) {
         const key = giftId || normalizeGiftNameKey(giftName || rawKey);
         if (!key) return;
 
-        const customSoundData = typeof rule.customSoundData === 'string' ? rule.customSoundData : '';
+        const rawAudio = typeof rule.customSoundData === 'string' ? rule.customSoundData : '';
+        const customSoundData = rawAudio.length <= MAX_AUDIO_DATA_URL_LEN ? rawAudio : '';
         const customSoundName = typeof rule.customSoundName === 'string' ? rule.customSoundName.slice(0, 120) : '';
         const mode = rule.mode === 'custom' && customSoundData
             ? 'custom'
@@ -265,35 +281,40 @@ function sanitizeKnownGiftsList(rawList) {
 }
 
 function resolveDataFilePath(fileName) {
-    const dataPath = path.resolve(DATA_BASE_DIR, fileName);
-    const repoPath = path.resolve(APP_BASE_DIR, fileName);
-    if (IS_RENDER && !fs.existsSync(dataPath) && fs.existsSync(repoPath)) {
-        try {
-            fs.copyFileSync(repoPath, dataPath);
-        } catch (_) { }
+    const safeName = path.basename(fileName);
+    const dataPath = path.resolve(DATA_BASE_DIR, safeName);
+    const repoPath = path.resolve(APP_BASE_DIR, safeName);
+
+    if (IS_RENDER) {
+        if (!fs.existsSync(dataPath) && fs.existsSync(repoPath)) {
+            try {
+                fs.copyFileSync(repoPath, dataPath);
+            } catch (_) { }
+        }
+        return dataPath;
     }
-    return fs.existsSync(dataPath) || IS_RENDER ? dataPath : repoPath;
+    return fs.existsSync(dataPath) ? dataPath : repoPath;
 }
 
 const PORT = Number(process.env.PORT) || 3000;
 const server = app.listen(PORT, '0.0.0.0', () => {
-    const url = `http://localhost:${PORT}/admin.html`;
-    console.log(`หน้าตั้งค่า: ${url}`);
-    console.log(`Admin Route: http://localhost:${PORT}/admin`);
-    console.log(`Overlay (Like): http://localhost:${PORT}/overlay-like.html`);
-    console.log(`Overlay (Gift): http://localhost:${PORT}/overlay-gift.html`);
-    console.log(`Overlay (Gift Alert): http://localhost:${PORT}/overlay-gift-alert.html`);
-    console.log(`Overlay (Timer): http://localhost:${PORT}/overlay-timer.html`);
+    const baseHint = IS_RENDER ? PUBLIC_URL : `http://localhost:${PORT}`;
+    console.log(`หน้าตั้งค่า: ${baseHint}/admin`);
+    console.log(`Overlay (Like): ${baseHint}/overlay-like.html`);
+    console.log(`Overlay (Gift): ${baseHint}/overlay-gift.html`);
+    console.log(`Overlay (Gift Alert): ${baseHint}/overlay-gift-alert.html`);
+    console.log(`Overlay (Timer): ${baseHint}/overlay-timer.html`);
     console.log(`📁 Data Dir: ${DATA_BASE_DIR}`);
     console.log(`🆔 Session ID: ${SERVER_SESSION_ID}`);
     if (!hasValidEulerApiKey()) {
-        console.warn('⚠️ ยังไม่พบ EULER_API_KEY ใน Environment / .env — ระบบจะอนุญาตให้เชื่อมต่อเฉพาะเมื่อตั้งค่า EULER_API_KEY เท่านั้น');
+        console.warn('⚠️ ยังไม่พบ EULER_API_KEY ใน Environment — ระบบจะอนุญาตให้เชื่อมต่อเฉพาะเมื่อตั้งค่า EULER_API_KEY เท่านั้น');
     } else {
         console.log('🔑 โหลด EULER_API_KEY สำเร็จ (โหมดใช้ Euler Stream API Key เท่านั้น)');
     }
 
     if (!IS_RENDER) {
-        const startCmd = process.platform === 'win32' ? `start ${url}` : process.platform === 'darwin' ? `open ${url}` : `xdg-open ${url}`;
+        const localUrl = `http://localhost:${PORT}/admin.html`;
+        const startCmd = process.platform === 'win32' ? `start ${localUrl}` : process.platform === 'darwin' ? `open ${localUrl}` : `xdg-open ${localUrl}`;
         exec(startCmd);
     }
 });
@@ -510,7 +531,7 @@ function classifyTikTokError(err) {
         return {
             isBlocked: false,
             blockType: 'missing_api_key',
-            message: 'Euler Stream API Key ไม่ถูกต้องหรือไม่ได้ตั้งค่าใน Environment / .env',
+            message: 'Euler Stream API Key ไม่ถูกต้องหรือไม่ได้ตั้งค่าใน Environment',
             retryAfterSec: 0
         };
     }
@@ -643,7 +664,7 @@ async function runManualBlockCheck() {
 
     blockMonitor.isBlocked = false;
     blockMonitor.blockType = 'missing_api_key';
-    blockMonitor.message = 'ยังไม่พบ EULER_API_KEY ใน Environment / .env';
+    blockMonitor.message = 'ยังไม่พบ EULER_API_KEY ใน Environment';
     blockMonitor.rawError = null;
     blockMonitor.blockedAt = null;
     blockMonitor.retryAfterSec = 0;
@@ -685,7 +706,7 @@ let currentStatus = {
     status: 'offline',
     message: hasValidEulerApiKey()
         ? 'โหมดกดเชื่อมต่อเอง: กดปุ่ม "เชื่อมต่อ" เพื่อเริ่มดึงข้อมูล (Euler Stream API Key)'
-        : 'กรุณาตั้งค่า EULER_API_KEY ใน Environment / .env ก่อนกดเชื่อมต่อ'
+        : 'กรุณาตั้งค่า EULER_API_KEY ใน Environment ก่อนกดเชื่อมต่อ'
 };
 
 const userLikes = new Map();
@@ -696,6 +717,77 @@ const giftStreakRepeatCounts = new Map();
 const recentGiftEventTimestamps = new Map();
 let totalLikeCounter = 0;
 let likeBroadcastTimer = null;
+
+function clearAutoReconnectTimer() {
+    if (autoReconnectTimer) {
+        clearTimeout(autoReconnectTimer);
+        autoReconnectTimer = null;
+    }
+}
+
+function clearStaleStatsCleanupTimer() {
+    if (staleStatsCleanupTimer) {
+        clearTimeout(staleStatsCleanupTimer);
+        staleStatsCleanupTimer = null;
+    }
+}
+
+function cancelRecoveryTimers() {
+    clearAutoReconnectTimer();
+    clearStaleStatsCleanupTimer();
+    autoReconnectAttempts = 0;
+    autoReconnectUsername = '';
+    disconnectedAt = 0;
+}
+
+function scheduleStaleStatsCleanup() {
+    clearStaleStatsCleanupTimer();
+    if (!disconnectedAt) disconnectedAt = Date.now();
+
+    staleStatsCleanupTimer = setTimeout(() => {
+        staleStatsCleanupTimer = null;
+        if (tiktokConnection?.roomId || isSimulatedLive) return;
+        resetLiveSessionStats();
+        disconnectedAt = 0;
+        currentStatus = {
+            status: 'offline',
+            message: 'ไม่ได้เชื่อมต่อเกิน 10 นาที — ล้างข้อมูลกดใจและเหรียญที่ค้างแล้ว'
+        };
+        broadcast(currentStatus);
+    }, STALE_STATS_TTL_MS);
+}
+
+function scheduleAutoReconnect(targetUsername) {
+    const cleanUser = String(targetUsername || '').trim().replace(/^@+/, '');
+    if (!cleanUser || !hasValidEulerApiKey() || isSimulatedLive) return;
+
+    if (autoReconnectAttempts >= MAX_AUTO_RECONNECT_ATTEMPTS) {
+        currentStatus = {
+            status: 'offline',
+            message: `เชื่อมต่อ @${cleanUser} ใหม่ครบ ${MAX_AUTO_RECONNECT_ATTEMPTS} รอบแล้วยังไม่สำเร็จ (ยังเก็บยอดค้างไว้จนครบ 10 นาที)`
+        };
+        broadcast(currentStatus);
+        return;
+    }
+
+    clearAutoReconnectTimer();
+    const delayMs = RECONNECT_DELAYS_MS[Math.min(autoReconnectAttempts, RECONNECT_DELAYS_MS.length - 1)];
+    autoReconnectAttempts += 1;
+    autoReconnectUsername = cleanUser;
+
+    currentStatus = {
+        status: 'checking',
+        message: `หลุดการเชื่อมต่อ — เตรียมเชื่อม @${cleanUser} ใหม่รอบที่ ${autoReconnectAttempts}/${MAX_AUTO_RECONNECT_ATTEMPTS} ใน ${Math.round(delayMs / 1000)} วิ...`
+    };
+    broadcast(currentStatus);
+
+    autoReconnectTimer = setTimeout(async () => {
+        autoReconnectTimer = null;
+        if (tiktokConnection?.roomId || isSimulatedLive) return;
+        config.username = cleanUser;
+        await startConnection(true, { preserveStats: true, fromAutoReconnect: true });
+    }, delayMs);
+}
 
 // ==========================================
 // 📋 คิวแจ้งเตือนฝั่งเซิร์ฟเวอร์
@@ -929,6 +1021,7 @@ function cleanupConnection() {
 }
 
 function disconnectConnection(reasonMessage = 'ตัดการเชื่อมต่อแล้ว') {
+    cancelRecoveryTimers();
     cleanupConnection();
     isConnecting = false;
     currentStatus = { status: 'offline', message: reasonMessage };
@@ -941,6 +1034,7 @@ function simulateGoLive(targetUsername) {
     saveConfigToFile();
     broadcast({ type: 'config', config });
 
+    cancelRecoveryTimers();
     cleanupConnection();
     isConnecting = false;
     isSimulatedLive = true;
@@ -958,6 +1052,7 @@ function simulateGoLive(targetUsername) {
 
 function simulateEndLive(targetUsername) {
     const cleanUser = String(targetUsername || config.username || 'demo_streamer').trim().replace(/^@+/, '') || 'demo_streamer';
+    cancelRecoveryTimers();
     cleanupConnection();
     isConnecting = false;
     isSimulatedLive = false;
@@ -1608,6 +1703,8 @@ function triggerMockGift(body = {}) {
 }
 
 function shutdownServerGracefully() {
+    cancelRecoveryTimers();
+
     try {
         stopTimerInterval();
     } catch (_) { }
@@ -1661,6 +1758,16 @@ Object.entries(PAGE_ROUTES).forEach(([routePath, relFile]) => {
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
         res.sendFile(path.resolve(APP_BASE_DIR, relFile));
+    });
+});
+
+app.get('/healthz', (req, res) => {
+    res.status(200).json({
+        ok: true,
+        service: 'tiktok-overlay',
+        sessionId: SERVER_SESSION_ID,
+        render: IS_RENDER,
+        timestamp: Date.now()
     });
 });
 
@@ -1782,7 +1889,7 @@ app.post('/api/connect', async (req, res) => {
     }
 
     if (!hasValidEulerApiKey()) {
-        const msg = 'ไม่พบ EULER_API_KEY ใน Environment / .env — ระบบนี้ใช้เฉพาะ Euler Stream API Key เท่านั้น';
+        const msg = 'ไม่พบ EULER_API_KEY ใน Environment — ระบบนี้ใช้เฉพาะ Euler Stream API Key เท่านั้น';
         currentStatus = { status: 'offline', message: msg };
         broadcast(currentStatus);
         return res.status(400).json({ ok: false, status: 'offline', message: msg });
@@ -1807,6 +1914,9 @@ app.post('/api/disconnect', (req, res) => {
 });
 
 app.post('/api/shutdown', (req, res) => {
+    if (IS_RENDER) {
+        return res.status(400).json({ ok: false, message: 'โหมดออนไลน์บน Render ไม่รองรับการปิดเซิร์ฟเวอร์จากหน้าเว็บ' });
+    }
     res.json({ ok: true, message: 'กำลังปิดเซิร์ฟเวอร์และหน้าเว็บ...' });
     setTimeout(() => {
         shutdownServerGracefully();
@@ -1911,7 +2021,7 @@ app.post('/api/timer-decor/upload', (req, res) => {
             return res.status(400).json({ ok: false, message: 'ขนาดไฟล์รูปภาพต้องไม่เกิน 8MB ครับ' });
         }
 
-        const safeBase = String(fileName || 'decor')
+        const safeBase = path.basename(String(fileName || 'decor'))
             .replace(/\.[^/.]+$/, '')
             .replace(/[^a-zA-Z0-9_-]/g, '_')
             .slice(0, 40) || 'decor';
@@ -1923,7 +2033,7 @@ app.post('/api/timer-decor/upload', (req, res) => {
         return res.json({
             ok: true,
             url: publicUrl,
-            name: fileName || uniqueName
+            name: path.basename(String(fileName || uniqueName))
         });
     } catch (err) {
         console.error('Upload timer decor error:', err);
@@ -2215,7 +2325,10 @@ wss.on('connection', (ws) => {
 
 let connectAttempts = 0;
 
-async function startConnection(isManual = false) {
+async function startConnection(isManual = false, options = {}) {
+    const preserveStats = Boolean(options.preserveStats);
+    const fromAutoReconnect = Boolean(options.fromAutoReconnect);
+
     if (!isManual) {
         return;
     }
@@ -2226,7 +2339,9 @@ async function startConnection(isManual = false) {
         return;
     }
 
-    if (!config.username) {
+    const cleanInput = String(config.username || '').trim().replace(/^@+/, '');
+    if (!cleanInput) {
+        cancelRecoveryTimers();
         cleanupConnection();
         currentStatus = { status: 'offline', message: 'กรุณาระบุ Username ช่อง TikTok ก่อนกดเชื่อมต่อ' };
         broadcast(currentStatus);
@@ -2234,10 +2349,11 @@ async function startConnection(isManual = false) {
     }
 
     if (!hasValidEulerApiKey()) {
+        cancelRecoveryTimers();
         cleanupConnection();
         currentStatus = {
             status: 'offline',
-            message: 'กรุณาตั้งค่า EULER_API_KEY ใน Environment / .env ก่อนกดเชื่อมต่อ (ใช้เฉพาะ Euler Stream API Key เท่านั้น)'
+            message: 'กรุณาตั้งค่า EULER_API_KEY ใน Environment ก่อนกดเชื่อมต่อ (ใช้เฉพาะ Euler Stream API Key เท่านั้น)'
         };
         broadcast(currentStatus);
         return;
@@ -2256,7 +2372,7 @@ async function startConnection(isManual = false) {
 
     const now = Date.now();
     const waitGap = MIN_CONNECT_GAP_MS - (now - lastConnectAttemptAt);
-    if (waitGap > 0) {
+    if (!fromAutoReconnect && waitGap > 0) {
         const waitSec = Math.ceil(waitGap / 1000);
         currentStatus = {
             status: 'offline',
@@ -2266,15 +2382,33 @@ async function startConnection(isManual = false) {
         return;
     }
 
+    const isStaleStatsExpired = disconnectedAt > 0 && (now - disconnectedAt >= STALE_STATS_TTL_MS);
+    const shouldResetStats =
+        isStaleStatsExpired ||
+        (!preserveStats && (!disconnectedAt || autoReconnectUsername !== cleanInput));
+
+    if (!fromAutoReconnect) {
+        clearAutoReconnectTimer();
+        autoReconnectAttempts = 0;
+    }
+
     isConnecting = true;
     setStreamNotReady();
     lastConnectAttemptAt = Date.now();
     connectAttempts++;
     cleanupConnection();
-    resetLiveSessionStats();
 
-    const cleanInput = config.username.trim().replace('@', '');
-    currentStatus = { status: 'checking', message: `กำลังเชื่อมต่อ @${cleanInput} ผ่าน Euler Stream API Key (ครั้งที่ ${connectAttempts})...` };
+    if (shouldResetStats) {
+        cancelRecoveryTimers();
+        resetLiveSessionStats();
+    }
+
+    currentStatus = {
+        status: 'checking',
+        message: fromAutoReconnect
+            ? `กำลังเชื่อม @${cleanInput} ใหม่รอบที่ ${autoReconnectAttempts}/${MAX_AUTO_RECONNECT_ATTEMPTS}...`
+            : `กำลังเชื่อมต่อ @${cleanInput} ผ่าน Euler Stream API Key (ครั้งที่ ${connectAttempts})...`
+    };
     broadcast(currentStatus);
 
     tiktokConnection = new TikTokLiveConnection(cleanInput, {
@@ -2398,7 +2532,7 @@ async function startConnection(isManual = false) {
             ? explicitTotalCoins
             : unitCoins * repeatCount;
 
-        const now = Date.now();
+        const nowEv = Date.now();
         const isStreakableGift = Number(data.giftType) === 1 || data.repeatEnd !== undefined;
         const isStreakFinished = data.repeatEnd === 1 || data.repeatEnd === true;
 
@@ -2437,11 +2571,11 @@ async function startConnection(isManual = false) {
             const dedupKey = `gift_${userKey}_${giftId}_${currentStreakCoins}_${repeatCount}`;
             const lastSeen = recentGiftEventTimestamps.get(dedupKey) || 0;
 
-            if (now - lastSeen < 2000) {
+            if (nowEv - lastSeen < 2000) {
                 deltaCoins = 0;
                 deltaRepeatCount = 0;
             } else {
-                recentGiftEventTimestamps.set(dedupKey, now);
+                recentGiftEventTimestamps.set(dedupKey, nowEv);
                 setTimeout(() => recentGiftEventTimestamps.delete(dedupKey), 5000);
             }
         }
@@ -2449,11 +2583,11 @@ async function startConnection(isManual = false) {
         if (deltaCoins > 0) {
             const eventDedupKey = `ev_${userKey}_${giftId}_${deltaCoins}_${deltaRepeatCount}`;
             const prevEventTs = recentGiftEventTimestamps.get(eventDedupKey) || 0;
-            if (now - prevEventTs < 1500) {
+            if (nowEv - prevEventTs < 1500) {
                 deltaCoins = 0;
                 deltaRepeatCount = 0;
             } else {
-                recentGiftEventTimestamps.set(eventDedupKey, now);
+                recentGiftEventTimestamps.set(eventDedupKey, nowEv);
                 setTimeout(() => recentGiftEventTimestamps.delete(eventDedupKey), 4000);
             }
         }
@@ -2540,12 +2674,9 @@ async function startConnection(isManual = false) {
     tiktokConnection.on(ControlEvent.DISCONNECTED, () => {
         isConnecting = false;
         cleanupConnection();
-        resetLiveSessionStats();
-        currentStatus = {
-            status: 'offline',
-            message: `@${cleanInput} ตัดการเชื่อมต่อแล้ว กดปุ่ม "เชื่อมต่อ" เพื่อเชื่อมใหม่`
-        };
-        broadcast(currentStatus);
+        if (!disconnectedAt) disconnectedAt = Date.now();
+        scheduleStaleStatsCleanup();
+        scheduleAutoReconnect(cleanInput);
     });
 
     let timeoutHandle = null;
@@ -2562,6 +2693,7 @@ async function startConnection(isManual = false) {
         timeoutHandle = null;
 
         markStreamReadyAfterInitialBurst(1500);
+        cancelRecoveryTimers();
 
         blockMonitor.isBlocked = false;
         blockMonitor.blockType = 'none';
@@ -2575,6 +2707,8 @@ async function startConnection(isManual = false) {
         currentStatus = { status: 'online', message: `เชื่อมต่อ @${cleanInput} สำเร็จ (Room ID: ${state.roomId})` };
         console.log(currentStatus.message);
         broadcast(currentStatus);
+        broadcast({ type: 'leaderboard', topLikers: getTopLikers(), totalLikeCount: totalLikeCounter });
+        broadcast({ type: 'giftLeaderboard', topGifters: getTopGifters() });
     } catch (err) {
         if (timeoutHandle) {
             clearTimeout(timeoutHandle);
@@ -2589,26 +2723,30 @@ async function startConnection(isManual = false) {
         blockMonitor.rawError = String(err?.message || err);
         blockMonitor.lastCheckedAt = Date.now();
 
+        if (!disconnectedAt) disconnectedAt = Date.now();
+        scheduleStaleStatsCleanup();
+
         if (diagnosis.isBlocked) {
             blockMonitor.blockedAt = Date.now();
             blockMonitor.retryAfterSec = diagnosis.retryAfterSec;
             broadcastBlockStatus();
             currentStatus = {
                 status: 'offline',
-                message: `⚠️ ${diagnosis.message} (กดปุ่มเชื่อมต่อใหม่เมื่อครบเวลาพัก)`
+                message: `⚠️ ${diagnosis.message} (ยังเก็บยอดค้างไว้จนครบ 10 นาที)`
             };
+            broadcast(currentStatus);
         } else {
             blockMonitor.blockedAt = null;
             blockMonitor.retryAfterSec = 0;
             broadcastBlockStatus();
-            currentStatus = {
-                status: 'offline',
-                message: diagnosis.blockType === 'missing_api_key'
-                    ? `⚠️ ${diagnosis.message}`
-                    : `@${cleanInput} ยังไม่เปิดไลฟ์หรือเชื่อมไม่สำเร็จ กดปุ่ม "เชื่อมต่อ" เพื่อลองใหม่`
-            };
+            if (diagnosis.blockType === 'missing_api_key') {
+                cancelRecoveryTimers();
+                currentStatus = { status: 'offline', message: `⚠️ ${diagnosis.message}` };
+                broadcast(currentStatus);
+            } else {
+                scheduleAutoReconnect(cleanInput);
+            }
         }
-        broadcast(currentStatus);
     } finally {
         isConnecting = false;
     }

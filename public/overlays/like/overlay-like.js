@@ -541,6 +541,12 @@ function connectLikeWS() {
     } catch (_) {}
   };
 
+  ws.onerror = () => {
+    try {
+      ws.close();
+    } catch (_) {}
+  };
+
   ws.onclose = () => {
     likeWsReconnectTimer = setTimeout(connectLikeWS, 1500);
   };
