@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Overlay Timer - TikTok Live</title>
+<script>
+  (function () {
+    const v = Date.now();
+    document.write('<link rel="stylesheet" href="/overlays/timer/overlay-timer.css?v=' + v + '">');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Itim&family=Kanit:wght@500;600;700;800;900&family=Mali:wght@500;600;700&family=Pattaya&family=Sriracha&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="timer-stage" id="timerStage">
+    <div class="timer-wrapper theme-sakura shape-card size-large" id="timerWrapper">
+      <div class="cloud-puffs" aria-hidden="true">
+        <span class="puff puff-1"></span>
+        <span class="puff puff-2"></span>
+        <span class="puff puff-3"></span>
+        <span class="puff puff-4"></span>
+        <span class="puff puff-5"></span>
+        <span class="puff puff-6"></span>
+      </div>
+
+      <div class="timer-card">
+        <div class="timer-title" id="timerTitle">พักแป๊บนึงน้าา ~</div>
+        <div class="timer-clock-wrap">
+          <div class="timer-clock" id="timerClock">00:10:00</div>
+          <div class="timer-expired-overlay" id="timerExpiredOverlay">หมดเวลาแล้วน้าา!</div>
+        </div>
+        <div class="timer-status" id="timerStatus">กำลังนับถอยหลัง...</div>
+        <div class="timer-progress-track">
+          <div class="timer-progress-bar" id="timerProgressBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- คอนเทนเนอร์รูปภาพ PNG / GIF หลายรูป -->
+    <div class="timer-decor-container" id="timerDecorContainer" aria-label="รูปตกแต่งตัวจับเวลา"></div>
+  </div>
+
+<script>
+  (function () {
+    const v = Date.now();
+    document.write('<script src="/overlays/timer/overlay-timer.js?v=' + v + '"><\/script>');
+  })();
+</script>
+</body>
+</html>

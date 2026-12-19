@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Like Overlay</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  body {
+    background: transparent;
+    overflow: hidden;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  :root {
+    --title-color: #f472b6;
+    --name-color: #ffffff;
+    --accent-color: #ff4d6d;
+    --bg-rgba: rgba(20, 21, 24, 0.88);
+  }
+
+  /* กล่องยอดไลค์รวม */
+  .like-counter-box {
+    background: var(--bg-rgba);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 50px;
+    padding: 10px 22px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(8px);
+    transition: transform 0.15s ease;
+  }
+
+  .like-counter-box.pulse {
+    transform: scale(1.06);
+  }
+
+  .heart-icon {
+    font-size: 22px;
+    color: var(--accent-color);
+  }
+
+  .total-likes-num {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--name-color);
+    letter-spacing: 0.5px;
+  }
+
+  /* กล่องตารางอันดับ */
+  .leaderboard-box {
+    background: var(--bg-rgba);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    padding: 18px;
+    width: 310px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+  }
+
+  .leaderboard-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--title-color);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* --- สไตล์ Modern Card --- */
+  .modern-mode .rank-item {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 50px;
+    padding: 6px 14px 6px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.3s ease;
+  }
+
+  .modern-mode .rank-item:first-child {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.18) 0%, rgba(255, 255, 255, 0.06) 100%);
+    border-color: rgba(251, 191, 36, 0.35);
+  }
+
+  .rank-user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .rank-badge-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .modern-mode .rank-item:nth-child(1) .rank-badge-circle {
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    font-size: 15px;
+  }
+  .modern-mode .rank-item:nth-child(2) .rank-badge-circle {
+    background: linear-gradient(135deg, #e5e7eb, #9ca3af);
+    color: #1f2937;
+  }
+  .modern-mode .rank-item:nth-child(3) .rank-badge-circle {
+    background: linear-gradient(135deg, #f97316, #b45309);
+  }
+
+  .user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .rank-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--name-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rank-count {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent-color);
+    white-space: nowrap;
+    margin-left: 8px;
+  }
+
+  /* --- สไตล์ Minimal List (Default) --- */
+  .default-mode .rank-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .default-mode .rank-item:last-child {
+    border-bottom: none;
+  }
+
+  .default-mode .rank-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .default-mode .rank-badge {
+    font-weight: 700;
+    color: var(--title-color);
+    min-width: 24px;
+  }
+
+  .empty-text {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.45);
+    text-align: center;
+    padding: 12px 0;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+  <!-- กล่องยอดไลค์รวม -->
+  <div class="like-counter-box" id="likeBox">
+    <span class="heart-icon">❤️</span>
+    <span class="total-likes-num" id="totalLikes">0</span>
+  </div>
+
+  <!-- กล่องตารางอันดับ -->
+  <div class="leaderboard-box modern-mode" id="leaderboardBox">
+    <div class="leaderboard-title" id="leaderboardTitle">❤️ อันดับกดใจ</div>
+    <div class="rank-list" id="rankList">
+      <div class="empty-text">ยังไม่มีข้อมูลการกดใจ</div>
+    </div>
+  </div>
+
+<script>
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+  let currentConfig = {
+    overlayStyle: 'modern',
+    showLikeBox: true,
+    showLeaderboard: true,
+    topLimit: 5,
+    leaderboardTitle: '❤️ อันดับกดใจ',
+    titleColor: '#f472b6',
+    nameColor: '#ffffff',
+    accentColor: '#ff4d6d',
+    bgColor: '#141518',
+    bgOpacity: 0.88
+  };
+
+  let currentTopLikers = [];
+  let totalLikesCount = 0;
+
+  function hexToRgba(hex, alpha) {
+    const cleanHex = hex.replace('#', '');
+    const r = parseInt(cleanHex.substring(0, 2), 16) || 20;
+    const g = parseInt(cleanHex.substring(2, 4), 16) || 21;
+    const b = parseInt(cleanHex.substring(4, 6), 16) || 24;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function applyConfig(cfg) {
+    currentConfig = { ...currentConfig, ...cfg };
+
+    const root = document.documentElement;
+    root.style.setProperty('--title-color', currentConfig.titleColor);
+    root.style.setProperty('--name-color', currentConfig.nameColor);
+    root.style.setProperty('--accent-color', currentConfig.accentColor);
+    root.style.setProperty('--bg-rgba', hexToRgba(currentConfig.bgColor, currentConfig.bgOpacity));
+
+    const likeBox = document.getElementById('likeBox');
+    const leaderboardBox = document.getElementById('leaderboardBox');
+    const titleEl = document.getElementById('leaderboardTitle');
+
+    likeBox.classList.toggle('hidden', !currentConfig.showLikeBox);
+    leaderboardBox.classList.toggle('hidden', !currentConfig.showLeaderboard);
+
+    titleEl.textContent = currentConfig.leaderboardTitle;
+
+    if (currentConfig.overlayStyle === 'modern') {
+      leaderboardBox.classList.remove('default-mode');
+      leaderboardBox.classList.add('modern-mode');
+    } else {
+      leaderboardBox.classList.remove('modern-mode');
+      leaderboardBox.classList.add('default-mode');
+    }
+
+    renderLeaderboard(currentTopLikers);
+  }
+
+  function renderLeaderboard(list) {
+    currentTopLikers = list || [];
+    const rankList = document.getElementById('rankList');
+    const slicedList = currentTopLikers.slice(0, currentConfig.topLimit || 5);
+
+    if (slicedList.length === 0) {
+      rankList.innerHTML = `<div class="empty-text">ยังไม่มีข้อมูลการกดใจ</div>`;
+      return;
+    }
+
+    const isModern = currentConfig.overlayStyle === 'modern';
+
+    rankList.innerHTML = slicedList.map((item, index) => {
+      const isTop1 = index === 0;
+      const rankNum = index + 1;
+      const safeName = item.nickname || 'ผู้ชม';
+      const initialChar = safeName.charAt(0).toUpperCase();
+
+      // ใช้ referrerpolicy="no-referrer" เพื่อไม่ให้เซิร์ฟเวอร์รูปภาพของ TikTok บล็อก
+      const avatarHtml = item.profilePictureUrl
+        ? `<img src="${item.profilePictureUrl}" referrerpolicy="no-referrer" alt="avatar" onerror="this.onerror=null; this.parentElement.textContent='${initialChar}';">`
+        : initialChar;
+
+      if (isModern) {
+        return `
+          <div class="rank-item">
+            <div class="rank-user-info">
+              <div class="rank-badge-circle">${isTop1 ? '👑' : rankNum}</div>
+              <div class="user-avatar">${avatarHtml}</div>
+              <div class="rank-name">${safeName}</div>
+            </div>
+            <div class="rank-count">${item.count.toLocaleString()} ❤️</div>
+          </div>
+        `;
+      } else {
+        return `
+          <div class="rank-item">
+            <div class="rank-name">
+              <span class="rank-badge">${isTop1 ? '👑' : '#' + rankNum}</span>
+              <span>${safeName}</span>
+            </div>
+            <div class="rank-count">${item.count.toLocaleString()} ❤️</div>
+          </div>
+        `;
+      }
+    }).join('');
+  }
+
+  function updateTotalLikes(num) {
+    if (typeof num === 'number' && num >= 0) {
+      totalLikesCount = num;
+    }
+    const el = document.getElementById('totalLikes');
+    const box = document.getElementById('likeBox');
+    el.textContent = totalLikesCount.toLocaleString();
+
+    box.classList.remove('pulse');
+    void box.offsetWidth;
+    box.classList.add('pulse');
+  }
+
+  ws.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+
+      if (data.type === 'config') {
+        applyConfig(data.config);
+      }
+
+      if (data.type === 'like') {
+        if (data.totalLikeCount && data.totalLikeCount > totalLikesCount) {
+          updateTotalLikes(data.totalLikeCount);
+        } else {
+          updateTotalLikes(totalLikesCount + (data.likeCount || 1));
+        }
+        if (data.topLikers) {
+          renderLeaderboard(data.topLikers);
+        }
+      }
+
+      if (data.type === 'leaderboard') {
+        renderLeaderboard(data.topLikers);
+      }
+
+      if (data.type === 'resetLikes') {
+        totalLikesCount = 0;
+        updateTotalLikes(0);
+      }
+    } catch (e) {
+      console.error('Overlay WS parse error:', e);
+    }
+  };
+
+  // รับค่าอัปเดตแบบเรียลไทม์จากหน้าพรีวิวของ admin.html
+  window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'previewConfig') {
+      applyConfig(event.data.config);
+    }
+  });
+</script>
+</body>
+</html>

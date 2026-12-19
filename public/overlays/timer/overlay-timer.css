@@ -1,0 +1,788 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Kanit', 'Itim', 'Segoe UI', Tahoma, sans-serif;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  overflow: hidden;
+}
+
+body:not(.is-preview-mode) {
+  background: transparent !important;
+}
+
+.timer-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 18px 24px 18px 34px;
+  background: transparent;
+}
+
+body.is-preview-mode .timer-stage {
+  padding: 20px 28px 20px 44px;
+}
+
+/* ==========================================
+   🎨 ธีมสี & ฟอนต์ตัวจับเวลา
+   ========================================== */
+.timer-wrapper {
+  position: relative;
+  z-index: 20;
+  max-width: calc(100% - 24px);
+  --timer-font-family: 'Kanit', 'Itim', 'Segoe UI', Tahoma, sans-serif;
+  --timer-bg-opacity: 0.95;
+  --card-bg-rgb: 255, 245, 248;
+  --bg-card: rgba(var(--card-bg-rgb), var(--timer-bg-opacity, 0.95));
+  --border-card: rgba(244, 114, 182, 0.45);
+  --text-main: #4a192c;
+  --text-muted: #a84b70;
+  --accent: #ec4899;
+  --bar-bg: rgba(244, 114, 182, 0.22);
+  --bar-fill: linear-gradient(90deg, #ff85a1, #ec4899);
+  --shadow-color: rgba(236, 72, 153, 0.24);
+  --cloud-bg: #fff5f8;
+  --cloud-stroke: #f472b6;
+}
+
+.timer-wrapper,
+.timer-wrapper .timer-title,
+.timer-wrapper .timer-clock,
+.timer-wrapper .timer-status,
+.timer-wrapper .timer-expired-overlay,
+.timer-wrapper .timer-delta-badge {
+  font-family: var(--timer-font-family);
+}
+
+.timer-wrapper.font-default {
+  --timer-font-family: 'Kanit', 'Itim', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.timer-wrapper.font-itim {
+  --timer-font-family: 'Itim', 'Kanit', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.timer-wrapper.font-mali {
+  --timer-font-family: 'Mali', 'Kanit', 'Itim', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.timer-wrapper.font-sriracha {
+  --timer-font-family: 'Sriracha', 'Kanit', 'Itim', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.timer-wrapper.font-pattaya {
+  --timer-font-family: 'Pattaya', 'Kanit', 'Itim', 'Segoe UI', Tahoma, sans-serif;
+}
+
+body.is-preview-mode .timer-wrapper {
+  margin-left: 8px;
+  max-width: calc(100% - 36px);
+}
+
+.timer-wrapper.theme-sakura {
+  --card-bg-rgb: 255, 245, 248;
+  --bg-card: rgba(var(--card-bg-rgb), var(--timer-bg-opacity, 0.95));
+  --border-card: rgba(244, 114, 182, 0.45);
+  --text-main: #4a192c;
+  --text-muted: #a84b70;
+  --accent: #ec4899;
+  --bar-bg: rgba(244, 114, 182, 0.22);
+  --bar-fill: linear-gradient(90deg, #ff85a1, #ec4899);
+  --shadow-color: rgba(236, 72, 153, 0.24);
+  --cloud-bg: #fff5f8;
+  --cloud-stroke: #f472b6;
+}
+
+.timer-wrapper.theme-mint {
+  --card-bg-rgb: 238, 252, 247;
+  --bg-card: rgba(var(--card-bg-rgb), var(--timer-bg-opacity, 0.95));
+  --border-card: rgba(16, 185, 129, 0.42);
+  --text-main: #0f3d2e;
+  --text-muted: #2d7a61;
+  --accent: #10b981;
+  --bar-bg: rgba(16, 185, 129, 0.22);
+  --bar-fill: linear-gradient(90deg, #34d399, #10b981);
+  --shadow-color: rgba(16, 185, 129, 0.22);
+  --cloud-bg: #e6fbf3;
+  --cloud-stroke: #34d399;
+}
+
+.timer-wrapper.theme-lavender {
+  --card-bg-rgb: 245, 242, 255;
+  --bg-card: rgba(var(--card-bg-rgb), var(--timer-bg-opacity, 0.95));
+  --border-card: rgba(139, 92, 246, 0.42);
+  --text-main: #2a1854;
+  --text-muted: #6c4fb5;
+  --accent: #8b5cf6;
+  --bar-bg: rgba(139, 92, 246, 0.22);
+  --bar-fill: linear-gradient(90deg, #a78bfa, #8b5cf6);
+  --shadow-color: rgba(139, 92, 246, 0.22);
+  --cloud-bg: #f1ecff;
+  --cloud-stroke: #a78bfa;
+}
+
+.timer-wrapper.theme-butter {
+  --card-bg-rgb: 255, 251, 232;
+  --bg-card: rgba(var(--card-bg-rgb), var(--timer-bg-opacity, 0.95));
+  --border-card: rgba(245, 158, 11, 0.45);
+  --text-main: #472d06;
+  --text-muted: #9a6b19;
+  --accent: #f59e0b;
+  --bar-bg: rgba(245, 158, 11, 0.22);
+  --bar-fill: linear-gradient(90deg, #fbbf24, #f59e0b);
+  --shadow-color: rgba(245, 158, 11, 0.22);
+  --cloud-bg: #fff8d6;
+  --cloud-stroke: #fbbf24;
+}
+
+.timer-wrapper.theme-berry {
+  --card-bg-rgb: 255, 240, 245;
+  --bg-card: rgba(var(--card-bg-rgb), var(--timer-bg-opacity, 0.95));
+  --border-card: rgba(225, 29, 72, 0.45);
+  --text-main: #4c0d1f;
+  --text-muted: #a32648;
+  --accent: #e11d48;
+  --bar-bg: rgba(225, 29, 72, 0.22);
+  --bar-fill: linear-gradient(90deg, #fb7185, #e11d48);
+  --shadow-color: rgba(225, 29, 72, 0.24);
+  --cloud-bg: #ffe4ec;
+  --cloud-stroke: #fb7185;
+}
+
+/* ==========================================
+   📦 โหมดการ์ด (shape-card) — ไม่มีปุยเมฆ
+   ========================================== */
+.timer-wrapper.shape-card .cloud-puffs,
+.timer-wrapper.shape-card .timer-card::before,
+.timer-wrapper.shape-card .timer-card::after {
+  display: none !important;
+  content: none !important;
+}
+
+.timer-card {
+  position: relative;
+  z-index: 20;
+  background: var(--bg-card);
+  border: 2px solid var(--border-card);
+  border-radius: 22px;
+  padding: 18px 26px;
+  min-width: 280px;
+  max-width: 100%;
+  text-align: center;
+  box-shadow: 0 10px 26px var(--shadow-color);
+  backdrop-filter: blur(8px);
+}
+
+.timer-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.timer-clock-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+}
+
+.timer-clock {
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+/* ค่าเริ่มต้น: ซ่อนข้อความทับเวลา (เปิดเฉพาะขนาดเล็กตอนหมดเวลา) */
+.timer-expired-overlay {
+  display: none !important;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.timer-wrapper.is-expired .timer-clock {
+  visibility: visible !important;
+}
+
+.timer-wrapper.size-small.is-expired .timer-clock {
+  visibility: hidden !important;
+}
+
+.timer-wrapper.size-small.is-expired .timer-expired-overlay {
+  display: flex !important;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.timer-wrapper.size-small.shape-cloud.is-expired .timer-expired-overlay {
+  font-size: 13px;
+}
+
+.timer-status {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.timer-progress-track {
+  margin-top: 10px;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bar-bg);
+  overflow: hidden;
+}
+
+.timer-progress-bar {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--bar-fill);
+  transition: width 0.25s linear;
+}
+
+/* ==========================================
+   ☁️ โหมดก้อนเมฆ (shape-cloud) — ขอบบางสวย & เปลี่ยนสีตามธีม
+   ========================================== */
+.timer-wrapper.shape-cloud .cloud-puffs,
+.timer-wrapper.shape-cloud .timer-card::after {
+  display: none !important;
+  content: none !important;
+}
+
+.timer-wrapper.shape-cloud {
+  margin: 14px 16px 12px 18px;
+}
+
+body.is-preview-mode .timer-wrapper.shape-cloud {
+  margin: 14px 20px 12px 24px;
+}
+
+.timer-wrapper.shape-cloud .timer-card {
+  position: relative;
+  min-width: 240px;
+  min-height: 140px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  opacity: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.timer-wrapper.shape-cloud .timer-card::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  opacity: var(--timer-bg-opacity, 0.95);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.timer-wrapper.theme-sakura.shape-cloud .timer-card::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 448 238'%3E%3Cpath d='M74 202 C36 202 20 174 24 142 C28 114 50 96 76 100 C82 64 114 42 148 48 C162 50 174 58 184 68 C200 32 242 16 280 28 C310 38 330 64 334 94 C350 78 376 74 398 86 C420 98 428 128 418 158 C410 184 388 202 360 202 L74 202 Z' fill='%23fff5f8' stroke='%23f472b6' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.timer-wrapper.theme-mint.shape-cloud .timer-card::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 448 238'%3E%3Cpath d='M74 202 C36 202 20 174 24 142 C28 114 50 96 76 100 C82 64 114 42 148 48 C162 50 174 58 184 68 C200 32 242 16 280 28 C310 38 330 64 334 94 C350 78 376 74 398 86 C420 98 428 128 418 158 C410 184 388 202 360 202 L74 202 Z' fill='%23e6fbf3' stroke='%2334d399' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.timer-wrapper.theme-lavender.shape-cloud .timer-card::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 448 238'%3E%3Cpath d='M74 202 C36 202 20 174 24 142 C28 114 50 96 76 100 C82 64 114 42 148 48 C162 50 174 58 184 68 C200 32 242 16 280 28 C310 38 330 64 334 94 C350 78 376 74 398 86 C420 98 428 128 418 158 C410 184 388 202 360 202 L74 202 Z' fill='%23f1ecff' stroke='%23a78bfa' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.timer-wrapper.theme-butter.shape-cloud .timer-card::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 448 238'%3E%3Cpath d='M74 202 C36 202 20 174 24 142 C28 114 50 96 76 100 C82 64 114 42 148 48 C162 50 174 58 184 68 C200 32 242 16 280 28 C310 38 330 64 334 94 C350 78 376 74 398 86 C420 98 428 128 418 158 C410 184 388 202 360 202 L74 202 Z' fill='%23fff8d6' stroke='%23fbbf24' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.timer-wrapper.theme-berry.shape-cloud .timer-card::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 448 238'%3E%3Cpath d='M74 202 C36 202 20 174 24 142 C28 114 50 96 76 100 C82 64 114 42 148 48 C162 50 174 58 184 68 C200 32 242 16 280 28 C310 38 330 64 334 94 C350 78 376 74 398 86 C420 98 428 128 418 158 C410 184 388 202 360 202 L74 202 Z' fill='%23ffe4ec' stroke='%23fb7185' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.timer-wrapper.shape-cloud .timer-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* ==========================================
+   📏 ขนาดตัวจับเวลา (ใหญ่ / กลาง / เล็ก)
+   ========================================== */
+/* --- ขนาดใหญ่ --- */
+.timer-wrapper.size-large .timer-card {
+  min-width: 290px;
+  padding: 18px 28px;
+}
+
+.timer-wrapper.size-large .timer-clock {
+  font-size: 44px;
+}
+
+.timer-wrapper.size-large.shape-cloud .timer-card {
+  width: 356px;
+  min-height: 186px;
+  padding: 54px 48px 18px 48px;
+}
+
+.timer-wrapper.size-large.shape-cloud .timer-title {
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.25;
+  margin-bottom: 1px;
+}
+
+.timer-wrapper.size-large.shape-cloud .timer-clock-wrap {
+  min-height: 38px;
+}
+
+.timer-wrapper.size-large.shape-cloud .timer-clock {
+  font-size: 32px;
+}
+
+.timer-wrapper.size-large.shape-cloud .timer-status {
+  display: block;
+  font-size: 11.5px;
+  margin-top: 1px;
+}
+
+.timer-wrapper.size-large.shape-cloud .timer-progress-track {
+  display: block;
+  width: 70%;
+  height: 7px;
+  margin-top: 6px;
+}
+
+/* --- ขนาดกลาง --- */
+.timer-wrapper.size-medium .timer-title,
+.timer-wrapper.size-medium .timer-progress-track {
+  display: none;
+}
+
+.timer-wrapper.size-medium .timer-card {
+  min-width: 220px;
+  padding: 13px 20px;
+}
+
+.timer-wrapper.size-medium .timer-clock-wrap {
+  min-height: 40px;
+}
+
+.timer-wrapper.size-medium .timer-clock {
+  font-size: 33px;
+}
+
+.timer-wrapper.size-medium .timer-status {
+  font-size: 12px;
+}
+
+.timer-wrapper.size-medium.shape-cloud .timer-card {
+  width: 280px;
+  min-height: 146px;
+  padding: 38px 38px 20px 38px;
+}
+
+.timer-wrapper.size-medium.shape-cloud .timer-title {
+  display: none !important;
+}
+
+.timer-wrapper.size-medium.shape-cloud .timer-clock-wrap {
+  min-height: 34px;
+}
+
+.timer-wrapper.size-medium.shape-cloud .timer-clock {
+  font-size: 27px;
+}
+
+.timer-wrapper.size-medium.shape-cloud .timer-status {
+  display: block;
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.timer-wrapper.size-medium.shape-cloud .timer-progress-track {
+  display: block;
+  width: 68%;
+  height: 6px;
+  margin-top: 7px;
+}
+
+/* --- ขนาดเล็ก --- */
+.timer-wrapper.size-small .timer-title,
+.timer-wrapper.size-small .timer-status,
+.timer-wrapper.size-small .timer-progress-track {
+  display: none;
+}
+
+.timer-wrapper.size-small .timer-card {
+  min-width: 150px;
+  padding: 9px 14px;
+  border-radius: 16px;
+}
+
+.timer-wrapper.size-small .timer-clock-wrap {
+  min-height: 30px;
+}
+
+.timer-wrapper.size-small .timer-clock {
+  font-size: 24px;
+  letter-spacing: 1px;
+}
+
+.timer-wrapper.size-small.shape-cloud .timer-card {
+  width: 196px;
+  min-height: 102px;
+  padding: 28px 24px 16px 24px;
+}
+
+.timer-wrapper.size-small.shape-cloud .timer-title,
+.timer-wrapper.size-small.shape-cloud .timer-status,
+.timer-wrapper.size-small.shape-cloud .timer-progress-track {
+  display: none !important;
+}
+
+.timer-wrapper.size-small.shape-cloud .timer-clock-wrap {
+  min-height: 26px;
+}
+
+.timer-wrapper.size-small.shape-cloud .timer-clock {
+  font-size: 20px;
+}
+
+/* ==========================================
+   🖼️ คอนเทนเนอร์รูปภาพ PNG / GIF หลายรูป + ลำดับชั้น
+   ========================================== */
+.timer-decor-container {
+  position: static;
+  pointer-events: none;
+}
+
+.timer-decor-item {
+  position: fixed;
+  left: 48px;
+  top: 38px;
+  transform: translate3d(var(--decor-x, 0px), var(--decor-y, 0px), 0) scale(var(--decor-scale, 1));
+  transform-origin: top left;
+  z-index: calc(var(--decor-base-z, 30) + var(--decor-order, 0));
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+
+body.is-preview-mode .timer-decor-item {
+  left: 56px;
+  top: 42px;
+}
+
+.timer-decor-item.priority-back {
+  --decor-base-z: 1;
+}
+
+.timer-decor-item.priority-front {
+  --decor-base-z: 30;
+}
+
+.timer-decor-image {
+  display: block;
+  max-width: 240px;
+  max-height: 240px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+body.is-preview-mode .timer-decor-item {
+  pointer-events: auto;
+  cursor: grab;
+  outline: 1.5px dashed rgba(244, 114, 182, 0.75);
+  border-radius: 8px;
+}
+
+body.is-preview-mode .timer-decor-item.is-selected {
+  outline: 2px solid #ec4899;
+}
+
+body.is-preview-mode .timer-decor-item.is-dragging {
+  cursor: grabbing;
+  will-change: transform;
+}
+
+.decor-resize-handle {
+  display: none;
+}
+
+body.is-preview-mode .timer-decor-item .decor-resize-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ec4899;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: nwse-resize;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  z-index: 30;
+}
+
+/* ==========================================
+   ✨ อนิเมชันตัวจับเวลา & ตอนเวลาหมด
+   ========================================== */
+@keyframes timerCloudFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes timerCardPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.012);
+  }
+}
+
+@keyframes timerExpiredTextPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(6px);
+    filter: brightness(1.25);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.06) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: brightness(1);
+  }
+}
+
+.timer-wrapper.shape-cloud:not(.is-hidden) {
+  animation: timerCloudFloat 3.2s ease-in-out infinite;
+}
+
+.timer-wrapper.shape-card.is-running:not(.is-hidden) .timer-card,
+.timer-wrapper.shape-empty.is-running:not(.is-hidden) .timer-card {
+  animation: timerCardPulse 2.4s ease-in-out infinite;
+}
+
+.timer-wrapper.is-expired:not(.is-hidden) .timer-expired-overlay {
+  animation: timerCardPulse 0.9s ease-in-out infinite;
+}
+
+.timer-expired-overlay.is-expired-announce,
+.timer-wrapper.is-expired:not(.is-hidden) .timer-status.is-expired-announce {
+  animation: timerExpiredTextPop 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.timer-wrapper.is-hiding,
+.timer-wrapper.is-hidden {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  animation: none !important;
+}
+
+/* ==========================================
+   ✨ โหมดว่างเปล่า (shape-empty) — ไม่มีพื้นหลัง/ขอบ/เงา เหลือแค่ตัวอักษร ตัวเลข และเส้นถอยหลัง
+   ========================================== */
+.timer-wrapper.shape-empty,
+.timer-wrapper.shape-empty .timer-card {
+  background: none !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+}
+
+.timer-wrapper.shape-empty .cloud-puffs,
+.timer-wrapper.shape-empty .timer-card::before,
+.timer-wrapper.shape-empty .timer-card::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* ==========================================
+   ⚡ อนิเมชันตอนเวลาเพิ่ม / ลด
+   ========================================== */
+@keyframes timerDeltaAddPop {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(1.12);
+    filter: brightness(1.25);
+    text-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+    text-shadow: none;
+  }
+}
+
+@keyframes timerDeltaSubShake {
+  0% {
+    transform: translateX(0) scale(1);
+    filter: brightness(1);
+  }
+  25% {
+    transform: translateX(-4px) scale(0.95);
+    filter: brightness(1.15);
+    text-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+  }
+  55% {
+    transform: translateX(4px) scale(0.97);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+    filter: brightness(1);
+    text-shadow: none;
+  }
+}
+
+@keyframes timerDeltaBadgeFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.04);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-14px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.92);
+  }
+}
+
+.timer-clock.is-time-added {
+  color: #059669;
+  animation: timerDeltaAddPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.timer-clock.is-time-subtracted {
+  color: #e11d48;
+  animation: timerDeltaSubShake 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.timer-delta-badge {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 35;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  animation: timerDeltaBadgeFloat 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.timer-delta-badge.is-add {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.timer-delta-badge.is-sub {
+  background: #f43f5e;
+  color: #ffffff;
+}
+
+:root {
+  --timer-empty-text-color: #ffffff;
+}
+
+.shape-empty .timer-title,
+.shape-empty .timer-title-text,
+.shape-empty .timer-clock:not(.is-time-added):not(.is-time-subtracted),
+.shape-empty .timer-digits:not(.is-time-added):not(.is-time-subtracted),
+.shape-empty .time-display:not(.is-time-added):not(.is-time-subtracted),
+.shape-empty [data-timer-clock]:not(.is-time-added):not(.is-time-subtracted),
+.shape-empty [data-timer-title] {
+  color: var(--timer-empty-text-color, #ffffff) !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+
+.shape-empty .timer-clock.is-time-added {
+  color: #059669 !important;
+}
+
+.shape-empty .timer-clock.is-time-subtracted {
+  color: #e11d48 !important;
+}
+
+.shape-empty .timer-expired-overlay {
+  color: var(--timer-empty-text-color, #ffffff) !important;
+  text-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.75),
+    0 0 16px rgba(0, 0, 0, 0.45);
+}
+
+.timer-wrapper {
+  --timer-small-font-scale: 1;
+}
+
+.timer-wrapper.size-small .timer-clock {
+  font-size: calc(24px * var(--timer-small-font-scale, 1));
+  letter-spacing: 1px;
+}
+
+.timer-wrapper.size-small.shape-cloud .timer-clock {
+  font-size: calc(20px * var(--timer-small-font-scale, 1));
+}
+
+.timer-wrapper.size-small.is-expired .timer-expired-overlay {
+  font-size: calc(14px * var(--timer-small-font-scale, 1));
+}
+
+.timer-wrapper.size-small.shape-cloud.is-expired .timer-expired-overlay {
+  font-size: calc(13px * var(--timer-small-font-scale, 1));
+}

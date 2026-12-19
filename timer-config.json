@@ -1,0 +1,13 @@
+{
+  "title": "พักแป๊บนึงน้าา ~",
+  "expiredText": "หมดเวลาแล้วน้า",
+  "theme": "theme-sakura",
+  "size": "size-small",
+  "shape": "shape-card",
+  "fontFamily": "font-itim",
+  "smallFontScale": 1.6,
+  "textColor": "#ffffff",
+  "remainingSeconds": 0,
+  "initialSeconds": 0,
+  "decorItems": []
+}
