@@ -12,7 +12,11 @@ const __dirname = path.dirname(__filename);
 function resolveAppBaseDir() {
     const execPathLower = String(process.execPath || '').toLowerCase();
     const execBaseLower = path.basename(execPathLower);
-    const isNodeOrBunRuntime = execBaseLower === 'node.exe' || execBaseLower === 'bun.exe';
+    const isNodeOrBunRuntime =
+        execBaseLower === 'node' ||
+        execBaseLower === 'node.exe' ||
+        execBaseLower === 'bun' ||
+        execBaseLower === 'bun.exe';
     const isCompiledBundle =
         Boolean(process.pkg) ||
         String(__dirname || '').includes('~BUN') ||
@@ -26,7 +30,13 @@ function resolveAppBaseDir() {
 }
 
 const APP_BASE_DIR = resolveAppBaseDir();
+const IS_RENDER = Boolean(process.env.RENDER);
+const DATA_BASE_DIR = IS_RENDER
+    ? path.resolve('/tmp', 'tiktok-overlay-data')
+    : APP_BASE_DIR;
 const SERVER_SESSION_ID = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+fs.mkdirSync(DATA_BASE_DIR, { recursive: true });
 
 // ==========================================
 // 🔐 โหลดค่าจากไฟล์ .env (Euler Stream API Key เท่านั้น)
@@ -78,14 +88,22 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use(express.static(path.resolve(APP_BASE_DIR, 'public'), {
+const DECOR_UPLOAD_DIR = IS_RENDER
+    ? path.resolve(DATA_BASE_DIR, 'uploads', 'timer-decor')
+    : path.resolve(APP_BASE_DIR, 'public', 'uploads', 'timer-decor');
+fs.mkdirSync(DECOR_UPLOAD_DIR, { recursive: true });
+
+app.use('/uploads', express.static(path.dirname(DECOR_UPLOAD_DIR), {
     etag: false,
     lastModified: false,
     maxAge: 0
 }));
 
-const DECOR_UPLOAD_DIR = path.resolve(APP_BASE_DIR, 'public', 'uploads', 'timer-decor');
-fs.mkdirSync(DECOR_UPLOAD_DIR, { recursive: true });
+app.use(express.static(path.resolve(APP_BASE_DIR, 'public'), {
+    etag: false,
+    lastModified: false,
+    maxAge: 0
+}));
 
 const ALLOWED_SOUND_MODES = ['chime', 'sparkle', 'fanfare', 'bubble', 'arcade'];
 const ALLOWED_OVERLAY_FONTS = ['font-default', 'font-itim', 'font-mali', 'font-sriracha', 'font-pattaya'];
@@ -246,8 +264,19 @@ function sanitizeKnownGiftsList(rawList) {
     return Array.from(byKey.values());
 }
 
+function resolveDataFilePath(fileName) {
+    const dataPath = path.resolve(DATA_BASE_DIR, fileName);
+    const repoPath = path.resolve(APP_BASE_DIR, fileName);
+    if (IS_RENDER && !fs.existsSync(dataPath) && fs.existsSync(repoPath)) {
+        try {
+            fs.copyFileSync(repoPath, dataPath);
+        } catch (_) { }
+    }
+    return fs.existsSync(dataPath) || IS_RENDER ? dataPath : repoPath;
+}
+
 const PORT = Number(process.env.PORT) || 3000;
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
     const url = `http://localhost:${PORT}/admin.html`;
     console.log(`หน้าตั้งค่า: ${url}`);
     console.log(`Admin Route: http://localhost:${PORT}/admin`);
@@ -255,15 +284,18 @@ const server = app.listen(PORT, () => {
     console.log(`Overlay (Gift): http://localhost:${PORT}/overlay-gift.html`);
     console.log(`Overlay (Gift Alert): http://localhost:${PORT}/overlay-gift-alert.html`);
     console.log(`Overlay (Timer): http://localhost:${PORT}/overlay-timer.html`);
+    console.log(`📁 Data Dir: ${DATA_BASE_DIR}`);
     console.log(`🆔 Session ID: ${SERVER_SESSION_ID}`);
     if (!hasValidEulerApiKey()) {
-        console.warn('⚠️ ยังไม่พบ EULER_API_KEY ในไฟล์ .env — ระบบจะอนุญาตให้เชื่อมต่อเฉพาะเมื่อตั้งค่า EULER_API_KEY เท่านั้น');
+        console.warn('⚠️ ยังไม่พบ EULER_API_KEY ใน Environment / .env — ระบบจะอนุญาตให้เชื่อมต่อเฉพาะเมื่อตั้งค่า EULER_API_KEY เท่านั้น');
     } else {
-        console.log('🔑 โหลด EULER_API_KEY จาก .env สำเร็จ (โหมดใช้ Euler Stream API Key เท่านั้น)');
+        console.log('🔑 โหลด EULER_API_KEY สำเร็จ (โหมดใช้ Euler Stream API Key เท่านั้น)');
     }
 
-    const startCmd = process.platform === 'win32' ? `start ${url}` : process.platform === 'darwin' ? `open ${url}` : `xdg-open ${url}`;
-    exec(startCmd);
+    if (!IS_RENDER) {
+        const startCmd = process.platform === 'win32' ? `start ${url}` : process.platform === 'darwin' ? `open ${url}` : `xdg-open ${url}`;
+        exec(startCmd);
+    }
 });
 
 server.on('error', (err) => {
@@ -294,8 +326,8 @@ function broadcast(data) {
     });
 }
 
-const CONFIG_FILE = path.resolve(APP_BASE_DIR, 'config.json');
-const GIFTS_DATA_FILE = path.resolve(APP_BASE_DIR, 'gifts-data.json');
+const CONFIG_FILE = resolveDataFilePath('config.json');
+const GIFTS_DATA_FILE = resolveDataFilePath('gifts-data.json');
 
 const defaultConfig = {
     username: 'ladynooze',
@@ -367,7 +399,11 @@ if (fs.existsSync(CONFIG_FILE)) {
         console.error('⚠️ โหลดไฟล์ config ไม่สำเร็จ ใช้ค่าเริ่มต้นแทน');
     }
 } else {
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
+    try {
+        fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
+    } catch (e) {
+        console.error('⚠️ สร้างไฟล์ config.json เริ่มต้นไม่สำเร็จ:', e);
+    }
 }
 
 function getAlertCardDurationSec() {
@@ -474,7 +510,7 @@ function classifyTikTokError(err) {
         return {
             isBlocked: false,
             blockType: 'missing_api_key',
-            message: 'Euler Stream API Key ไม่ถูกต้องหรือไม่ได้ตั้งค่าใน .env',
+            message: 'Euler Stream API Key ไม่ถูกต้องหรือไม่ได้ตั้งค่าใน Environment / .env',
             retryAfterSec: 0
         };
     }
@@ -607,7 +643,7 @@ async function runManualBlockCheck() {
 
     blockMonitor.isBlocked = false;
     blockMonitor.blockType = 'missing_api_key';
-    blockMonitor.message = 'ยังไม่พบ EULER_API_KEY ใน .env';
+    blockMonitor.message = 'ยังไม่พบ EULER_API_KEY ใน Environment / .env';
     blockMonitor.rawError = null;
     blockMonitor.blockedAt = null;
     blockMonitor.retryAfterSec = 0;
@@ -649,7 +685,7 @@ let currentStatus = {
     status: 'offline',
     message: hasValidEulerApiKey()
         ? 'โหมดกดเชื่อมต่อเอง: กดปุ่ม "เชื่อมต่อ" เพื่อเริ่มดึงข้อมูล (Euler Stream API Key)'
-        : 'กรุณาตั้งค่า EULER_API_KEY ในไฟล์ .env ก่อนกดเชื่อมต่อ'
+        : 'กรุณาตั้งค่า EULER_API_KEY ใน Environment / .env ก่อนกดเชื่อมต่อ'
 };
 
 const userLikes = new Map();
@@ -992,7 +1028,7 @@ let timerState = {
     decorItems: []
 };
 
-const TIMER_CONFIG_FILE = path.resolve(APP_BASE_DIR, 'timer-config.json');
+const TIMER_CONFIG_FILE = resolveDataFilePath('timer-config.json');
 
 function saveTimerConfigToFile() {
     try {
@@ -1746,7 +1782,7 @@ app.post('/api/connect', async (req, res) => {
     }
 
     if (!hasValidEulerApiKey()) {
-        const msg = 'ไม่พบ EULER_API_KEY ในไฟล์ .env — ระบบนี้ใช้เฉพาะ Euler Stream API Key เท่านั้น';
+        const msg = 'ไม่พบ EULER_API_KEY ใน Environment / .env — ระบบนี้ใช้เฉพาะ Euler Stream API Key เท่านั้น';
         currentStatus = { status: 'offline', message: msg };
         broadcast(currentStatus);
         return res.status(400).json({ ok: false, status: 'offline', message: msg });
@@ -2201,7 +2237,7 @@ async function startConnection(isManual = false) {
         cleanupConnection();
         currentStatus = {
             status: 'offline',
-            message: 'กรุณาตั้งค่า EULER_API_KEY ในไฟล์ .env ก่อนกดเชื่อมต่อ (ใช้เฉพาะ Euler Stream API Key เท่านั้น)'
+            message: 'กรุณาตั้งค่า EULER_API_KEY ใน Environment / .env ก่อนกดเชื่อมต่อ (ใช้เฉพาะ Euler Stream API Key เท่านั้น)'
         };
         broadcast(currentStatus);
         return;
