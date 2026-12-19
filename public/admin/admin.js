@@ -6,6 +6,9 @@ const overlayStyleSelect = document.getElementById('overlayStyle');
 const topLimitInput = document.getElementById('topLimit');
 const leaderboardTitleInput = document.getElementById('leaderboardTitle');
 const likeFontFamilySelect = document.getElementById('likeFontFamily');
+const likeDisplayModeSelect = document.getElementById('likeDisplayMode');
+const likeOverlapAnimationSelect = document.getElementById('likeOverlapAnimation');
+const likeOverlapIntervalSecInput = document.getElementById('likeOverlapIntervalSec');
 
 const titleColorInput = document.getElementById('titleColor');
 const nameColorInput = document.getElementById('nameColor');
@@ -154,6 +157,8 @@ const KNOWN_GIFTS_STORAGE_KEY = 'tiktok_live_known_gifts_v1';
 const GIFT_SOUND_RULES_STORAGE_KEY = 'tiktok_live_gift_sound_rules_v1';
 const ALLOWED_SOUND_MODES = ['chime', 'sparkle', 'fanfare', 'bubble', 'arcade'];
 const ALLOWED_OVERLAY_FONTS = ['font-default', 'font-itim', 'font-mali', 'font-sriracha', 'font-pattaya'];
+const ALLOWED_LIKE_DISPLAY_MODES = ['like-only', 'overlap', 'gift-only'];
+const ALLOWED_LIKE_OVERLAP_ANIMS = ['slide-x', 'slide-y', 'fade'];
 const ALERT_EVENT_TYPES = ['gift', 'follow', 'share', 'superfan', 'subscribe'];
 const MAX_ALERT_VISIBLE_CARDS = 1;
 
@@ -165,6 +170,24 @@ function normalizeOverlayFont(val, fallback = 'font-default') {
   const withPrefix = raw.startsWith('font-') ? raw : `font-${raw}`;
   if (ALLOWED_OVERLAY_FONTS.includes(withPrefix)) return withPrefix;
   return ALLOWED_OVERLAY_FONTS.includes(fallback) ? fallback : 'font-default';
+}
+
+function normalizeLikeDisplayMode(val, fallback = 'like-only') {
+  const raw = String(val ?? '').trim().toLowerCase();
+  if (ALLOWED_LIKE_DISPLAY_MODES.includes(raw)) return raw;
+  return ALLOWED_LIKE_DISPLAY_MODES.includes(fallback) ? fallback : 'like-only';
+}
+
+function normalizeLikeOverlapAnimation(val, fallback = 'slide-x') {
+  const raw = String(val ?? '').trim().toLowerCase();
+  if (ALLOWED_LIKE_OVERLAP_ANIMS.includes(raw)) return raw;
+  return ALLOWED_LIKE_OVERLAP_ANIMS.includes(fallback) ? fallback : 'slide-x';
+}
+
+function normalizeLikeOverlapIntervalSec(val, fallback = 8) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(3, Math.min(60, Math.round(num)));
 }
 
 const ALERT_EVENT_META = {
@@ -321,6 +344,9 @@ function createDefaultAlertEvents() {
 const defaultConfig = {
   username: 'affarain',
   overlayStyle: 'modern',
+  likeDisplayMode: 'like-only',
+  likeOverlapAnimation: 'slide-x',
+  likeOverlapIntervalSec: 8,
   likeFontFamily: 'font-default',
   likeScale: 1,
   giftFontFamily: 'font-default',
@@ -1957,6 +1983,18 @@ function captureCurrentAlertEventFormIntoState(eventType = activeAlertEventType)
 function applyConfigToForm(cfg) {
   if (!cfg) return;
 
+  const normalizedLikeDisplayMode = normalizeLikeDisplayMode(
+    cfg.likeDisplayMode ?? latestServerConfig.likeDisplayMode,
+    'like-only'
+  );
+  const normalizedLikeOverlapAnim = normalizeLikeOverlapAnimation(
+    cfg.likeOverlapAnimation ?? latestServerConfig.likeOverlapAnimation,
+    'slide-x'
+  );
+  const normalizedLikeOverlapIntervalSec = normalizeLikeOverlapIntervalSec(
+    cfg.likeOverlapIntervalSec ?? latestServerConfig.likeOverlapIntervalSec,
+    8
+  );
   const normalizedLikeFont = normalizeOverlayFont(
     cfg.likeFontFamily ?? latestServerConfig.likeFontFamily,
     'font-default'
@@ -1973,6 +2011,9 @@ function applyConfigToForm(cfg) {
   latestServerConfig = {
     ...latestServerConfig,
     ...cfg,
+    likeDisplayMode: normalizedLikeDisplayMode,
+    likeOverlapAnimation: normalizedLikeOverlapAnim,
+    likeOverlapIntervalSec: normalizedLikeOverlapIntervalSec,
     likeFontFamily: normalizedLikeFont,
     giftFontFamily: normalizedGiftFont,
     giftAlertFontFamily: normalizedAlertFont
@@ -1995,6 +2036,15 @@ function applyConfigToForm(cfg) {
     usernameInput.value = cfg.username || '';
   }
   if (overlayStyleSelect && cfg.overlayStyle) overlayStyleSelect.value = cfg.overlayStyle;
+  if (likeDisplayModeSelect && document.activeElement !== likeDisplayModeSelect) {
+    likeDisplayModeSelect.value = normalizedLikeDisplayMode;
+  }
+  if (likeOverlapAnimationSelect && document.activeElement !== likeOverlapAnimationSelect) {
+    likeOverlapAnimationSelect.value = normalizedLikeOverlapAnim;
+  }
+  if (likeOverlapIntervalSecInput && document.activeElement !== likeOverlapIntervalSecInput) {
+    likeOverlapIntervalSecInput.value = String(normalizedLikeOverlapIntervalSec);
+  }
   if (likeFontFamilySelect && document.activeElement !== likeFontFamilySelect) {
     likeFontFamilySelect.value = normalizedLikeFont;
   }
@@ -2028,8 +2078,8 @@ function applyConfigToForm(cfg) {
   if (giftAccentColorInput && cfg.giftAccentColor) giftAccentColorInput.value = cfg.giftAccentColor;
   if (giftBgColorInput && cfg.giftBgColor) giftBgColorInput.value = cfg.giftBgColor;
   if (giftBgOpacityInput && cfg.giftBgOpacity !== undefined) {
-    giftBgOpacityInput.value = String(cfg.giftBgOpacity);
-    if (giftOpacityVal) giftOpacityVal.textContent = `${Math.round(Number(giftBgOpacityInput.value) * 100)}%`;
+    giftBgOpacityInput.value = String(giftBgOpacityInput.value);
+    if (giftOpacityVal) giftOpacityVal.textContent = `${Math.round(Number(cfg.giftBgOpacity) * 100)}%`;
   }
   if (giftScaleInput && cfg.giftScale !== undefined) {
     const gScale = clampAlertNum(cfg.giftScale, 0.5, 3, 1);
@@ -2106,6 +2156,9 @@ function getConfigFromInputs() {
   return {
     username: usernameInput ? usernameInput.value.trim().replace(/^@+/, '') : 'affarain',
     overlayStyle: overlayStyleSelect ? overlayStyleSelect.value : 'modern',
+    likeDisplayMode: normalizeLikeDisplayMode(likeDisplayModeSelect?.value, latestServerConfig.likeDisplayMode || 'like-only'),
+    likeOverlapAnimation: normalizeLikeOverlapAnimation(likeOverlapAnimationSelect?.value, latestServerConfig.likeOverlapAnimation || 'slide-x'),
+    likeOverlapIntervalSec: normalizeLikeOverlapIntervalSec(likeOverlapIntervalSecInput?.value, latestServerConfig.likeOverlapIntervalSec || 8),
     likeFontFamily: normalizeOverlayFont(likeFontFamilySelect?.value, latestServerConfig.likeFontFamily || 'font-default'),
     likeScale,
     giftAlertFontFamily: normalizeOverlayFont(giftAlertFontFamilySelect?.value, latestServerConfig.giftAlertFontFamily || 'font-default'),
@@ -2493,6 +2546,9 @@ function switchAdminTab(tabId) {
 function bindAutoSave() {
   const likeFields = [
     overlayStyleSelect,
+    likeDisplayModeSelect,
+    likeOverlapAnimationSelect,
+    likeOverlapIntervalSecInput,
     likeFontFamilySelect,
     topLimitInput,
     leaderboardTitleInput,

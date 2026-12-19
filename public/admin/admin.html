@@ -145,6 +145,31 @@
                             </div>
                         </div>
 
+                        <div class="three-col">
+                            <div class="form-group">
+                                <label for="likeDisplayMode">โหมดการแสดงผลหน้ากดใจ</label>
+                                <select id="likeDisplayMode">
+                                    <option value="like-only">กดใจอย่างเดียว</option>
+                                    <option value="overlap">ซ้อนทับสลับ กดใจ ↔ เหรียญ</option>
+                                    <option value="gift-only">เหรียญอย่างเดียว</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="likeOverlapAnimation">อนิเมชันสลับหน้า</label>
+                                <select id="likeOverlapAnimation">
+                                    <option value="slide-x">สไลด์ซ้าย-ขวา</option>
+                                    <option value="slide-y">สไลด์ขึ้น-ลง</option>
+                                    <option value="fade">เฟดนุ่มๆ</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="likeOverlapIntervalSec">เวลาค้างต่อหน้า (วินาที)</label>
+                                <input type="number" id="likeOverlapIntervalSec" min="3" max="60" value="8">
+                            </div>
+                        </div>
+
                         <div class="row">
                             <button type="button" class="btn btn-primary" id="saveBtn">💾 บันทึกการตั้งค่ากดใจ</button>
                             <button type="button" class="btn btn-secondary" id="resetDefaultBtn">↺ คืนค่าเริ่มต้น</button>

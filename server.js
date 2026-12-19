@@ -353,6 +353,9 @@ const GIFTS_DATA_FILE = resolveDataFilePath('gifts-data.json');
 const defaultConfig = {
     username: 'ladynooze',
     overlayStyle: 'modern',
+    likeDisplayMode: 'like-only',
+    likeOverlapAnimation: 'slide-x',
+    likeOverlapIntervalSec: 8,
     likeFontFamily: 'font-default',
     giftFontFamily: 'font-default',
     giftAlertFontFamily: 'font-default',
@@ -387,6 +390,17 @@ const defaultConfig = {
 
 function sanitizeConfigPatch(partial = {}) {
     const next = { ...partial };
+    if (next.likeDisplayMode !== undefined) {
+        const allowedModes = ['like-only', 'overlap', 'gift-only'];
+        next.likeDisplayMode = allowedModes.includes(next.likeDisplayMode) ? next.likeDisplayMode : 'like-only';
+    }
+    if (next.likeOverlapAnimation !== undefined) {
+        const allowedAnims = ['slide-x', 'slide-y', 'fade'];
+        next.likeOverlapAnimation = allowedAnims.includes(next.likeOverlapAnimation) ? next.likeOverlapAnimation : 'slide-x';
+    }
+    if (next.likeOverlapIntervalSec !== undefined) {
+        next.likeOverlapIntervalSec = clampNum(next.likeOverlapIntervalSec, 3, 60, 8);
+    }
     if (next.likeFontFamily !== undefined) {
         next.likeFontFamily = sanitizeOverlayFont(next.likeFontFamily, 'font-default');
     }
@@ -1000,7 +1014,7 @@ function resetLiveSessionStats() {
     recentGiftEventTimestamps.clear();
     totalLikeCounter = 0;
 
-    broadcast({ type: 'leaderboard', topLikers: [], totalLikeCount: 0 });
+    broadcast({ type: 'leaderboard', topLikers: [], topGifters: [], totalLikeCount: 0 });
     broadcast({ type: 'giftLeaderboard', topGifters: [] });
     broadcast({ type: 'resetLikes' });
     broadcast({ type: 'resetGifts' });
@@ -1955,7 +1969,7 @@ app.post('/api/config', (req, res) => {
     saveConfigToFile();
 
     broadcast({ type: 'config', config });
-    broadcast({ type: 'leaderboard', topLikers: getTopLikers(), totalLikeCount: totalLikeCounter });
+    broadcast({ type: 'leaderboard', topLikers: getTopLikers(), topGifters: getTopGifters(), totalLikeCount: totalLikeCounter });
     broadcast({ type: 'giftLeaderboard', topGifters: getTopGifters() });
 
     if (oldUsername !== newUsername) {
@@ -2074,7 +2088,7 @@ app.post('/api/clear-mock-like', (req, res) => {
     for (const [key, value] of userLikes.entries()) {
         if (value.isMock) userLikes.delete(key);
     }
-    broadcast({ type: 'leaderboard', topLikers: getTopLikers(), totalLikeCount: totalLikeCounter });
+    broadcast({ type: 'leaderboard', topLikers: getTopLikers(), topGifters: getTopGifters(), totalLikeCount: totalLikeCounter });
     return res.json({ ok: true });
 });
 
@@ -2082,7 +2096,7 @@ app.post('/api/reset-likes', (req, res) => {
     clearScheduledLikeBroadcast();
     userLikes.clear();
     totalLikeCounter = 0;
-    broadcast({ type: 'leaderboard', topLikers: getTopLikers(), totalLikeCount: totalLikeCounter });
+    broadcast({ type: 'leaderboard', topLikers: getTopLikers(), topGifters: getTopGifters(), totalLikeCount: totalLikeCounter });
     broadcast({ type: 'resetLikes' });
     return res.json({ ok: true });
 });
@@ -2173,7 +2187,7 @@ wss.on('connection', (ws) => {
     ws.send(JSON.stringify({ type: 'alertQueueUpdate', sessionId: SERVER_SESSION_ID, queue: alertQueue, queueCount: alertQueue.length, timestamp: Date.now() }));
     ws.send(JSON.stringify({ sessionId: SERVER_SESSION_ID, ...currentStatus }));
     ws.send(JSON.stringify({ sessionId: SERVER_SESSION_ID, ...getBlockStatusPayload() }));
-    ws.send(JSON.stringify({ type: 'leaderboard', sessionId: SERVER_SESSION_ID, topLikers: getTopLikers(), totalLikeCount: totalLikeCounter }));
+    ws.send(JSON.stringify({ type: 'leaderboard', sessionId: SERVER_SESSION_ID, topLikers: getTopLikers(), topGifters: getTopGifters(), totalLikeCount: totalLikeCounter }));
     ws.send(JSON.stringify({ type: 'giftLeaderboard', sessionId: SERVER_SESSION_ID, topGifters: getTopGifters() }));
     ws.send(JSON.stringify({ type: 'timerStateUpdate', sessionId: SERVER_SESSION_ID, timerState }));
 
@@ -2245,7 +2259,7 @@ wss.on('connection', (ws) => {
                 saveConfigToFile();
 
                 broadcast({ type: 'config', config });
-                broadcast({ type: 'leaderboard', topLikers: getTopLikers(), totalLikeCount: totalLikeCounter });
+                broadcast({ type: 'leaderboard', topLikers: getTopLikers(), topGifters: getTopGifters(), totalLikeCount: totalLikeCounter });
                 broadcast({ type: 'giftLeaderboard', topGifters: getTopGifters() });
 
                 if (oldUsername !== newUsername) {
@@ -2277,7 +2291,7 @@ wss.on('connection', (ws) => {
                 clearScheduledLikeBroadcast();
                 userLikes.clear();
                 totalLikeCounter = 0;
-                broadcast({ type: 'leaderboard', topLikers: getTopLikers(), totalLikeCount: totalLikeCounter });
+                broadcast({ type: 'leaderboard', topLikers: getTopLikers(), topGifters: getTopGifters(), totalLikeCount: totalLikeCounter });
                 broadcast({ type: 'resetLikes' });
             }
 
@@ -2306,7 +2320,7 @@ wss.on('connection', (ws) => {
                 if (msg.target === 'like' || !msg.target) {
                     clearScheduledLikeBroadcast();
                     for (const [key, value] of userLikes.entries()) { if (value.isMock) userLikes.delete(key); }
-                    broadcast({ type: 'leaderboard', topLikers: getTopLikers(), totalLikeCount: totalLikeCounter });
+                    broadcast({ type: 'leaderboard', topLikers: getTopLikers(), topGifters: getTopGifters(), totalLikeCount: totalLikeCounter });
                 }
                 if (msg.target === 'gift' || !msg.target) {
                     for (const [key, value] of userGifts.entries()) { if (value.isMock) userGifts.delete(key); }
@@ -2708,7 +2722,7 @@ async function startConnection(isManual = false, options = {}) {
         currentStatus = { status: 'online', message: `เชื่อมต่อ @${cleanInput} สำเร็จ (Room ID: ${state.roomId})` };
         console.log(currentStatus.message);
         broadcast(currentStatus);
-        broadcast({ type: 'leaderboard', topLikers: getTopLikers(), totalLikeCount: totalLikeCounter });
+        broadcast({ type: 'leaderboard', topLikers: getTopLikers(), topGifters: getTopGifters(), totalLikeCount: totalLikeCounter });
         broadcast({ type: 'giftLeaderboard', topGifters: getTopGifters() });
     } catch (err) {
         if (timeoutHandle) {

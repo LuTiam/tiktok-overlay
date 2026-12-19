@@ -38,6 +38,8 @@ function handleServerSession(incomingSessionId) {
 }
 
 const ALLOWED_LIKE_FONTS = ['font-default', 'font-itim', 'font-mali', 'font-sriracha', 'font-pattaya'];
+const ALLOWED_LIKE_DISPLAY_MODES = ['like-only', 'overlap', 'gift-only'];
+const ALLOWED_LIKE_OVERLAP_ANIMS = ['slide-x', 'slide-y', 'fade'];
 
 function normalizeLikeFontFamily(rawFont, fallback = 'font-default') {
   const clean = String(rawFont ?? '').trim().toLowerCase();
@@ -47,6 +49,24 @@ function normalizeLikeFontFamily(rawFont, fallback = 'font-default') {
   const withPrefix = clean.startsWith('font-') ? clean : `font-${clean}`;
   if (ALLOWED_LIKE_FONTS.includes(withPrefix)) return withPrefix;
   return ALLOWED_LIKE_FONTS.includes(fallback) ? fallback : 'font-default';
+}
+
+function normalizeLikeDisplayMode(rawMode, fallback = 'like-only') {
+  const clean = String(rawMode ?? '').trim().toLowerCase();
+  if (ALLOWED_LIKE_DISPLAY_MODES.includes(clean)) return clean;
+  return ALLOWED_LIKE_DISPLAY_MODES.includes(fallback) ? fallback : 'like-only';
+}
+
+function normalizeLikeOverlapAnimation(rawAnim, fallback = 'slide-x') {
+  const clean = String(rawAnim ?? '').trim().toLowerCase();
+  if (ALLOWED_LIKE_OVERLAP_ANIMS.includes(clean)) return clean;
+  return ALLOWED_LIKE_OVERLAP_ANIMS.includes(fallback) ? fallback : 'slide-x';
+}
+
+function normalizeLikeOverlapIntervalSec(rawSec, fallback = 8) {
+  const num = Number(rawSec);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(3, Math.min(60, Math.round(num)));
 }
 
 function applyLikeFontClass(fontClass) {
@@ -62,6 +82,11 @@ function clampLikeScale(rawScale, fallback = 1) {
   const num = Number(rawScale);
   if (!Number.isFinite(num)) return fallback;
   return Math.max(0.5, Math.min(3, num));
+}
+
+function isSafeAvatarUrl(url) {
+  const s = String(url || '').trim();
+  return /^https?:\/\//i.test(s) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s);
 }
 
 const leaderboardBoxEl =
@@ -84,7 +109,11 @@ let currentConfig = {
   fontFamily: 'font-default',
   likeScale: 1,
   overlayStyle: 'triangle',
+  likeDisplayMode: 'like-only',
+  likeOverlapAnimation: 'slide-x',
+  likeOverlapIntervalSec: 8,
   leaderboardTitle: '❤️ อันดับกดใจ',
+  giftLeaderboardTitle: '🎁 อันดับส่งเหรียญ',
   topLimit: 5,
   bgOpacity: 0.88,
   titleColor: '#f472b6',
@@ -97,6 +126,14 @@ let currentConfig = {
 let currentStats = {
   topLikers: []
 };
+
+let currentGiftStats = {
+  topGifters: []
+};
+
+let activeBoardSource = 'like'; // 'like' | 'gift'
+let overlapTimerId = null;
+let overlapSwapTimeoutId = null;
 
 const prevUserRanks = new Map();
 const prevUserScores = new Map();
@@ -189,12 +226,6 @@ function hexToRgbTuple(hex) {
   };
 }
 
-function hexToRgba(hex, alpha = 0.88) {
-  const { r, g, b } = hexToRgbTuple(hex);
-  const safeAlpha = normalizeOpacity(alpha, 0.88);
-  return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`;
-}
-
 function extractLikePayload(msg = {}) {
   const src =
     (msg.stats && typeof msg.stats === 'object' ? msg.stats : null) ||
@@ -217,6 +248,108 @@ function extractLikePayload(msg = {}) {
   };
 }
 
+function extractGiftPayload(msg = {}) {
+  const src =
+    (msg.giftStats && typeof msg.giftStats === 'object' ? msg.giftStats : null) ||
+    (msg.stats && typeof msg.stats === 'object' ? msg.stats : null) ||
+    (msg.data && typeof msg.data === 'object' ? msg.data : null) ||
+    msg;
+
+  const rawList =
+    src.topGifters ||
+    src.topUsers ||
+    src.leaderboard ||
+    src.gifters ||
+    src.list ||
+    msg.topGifters ||
+    [];
+
+  return {
+    topGifters: Array.isArray(rawList) ? rawList : []
+  };
+}
+
+function getTransitionOffset(animType, dir = 1) {
+  const mode = normalizeLikeOverlapAnimation(animType, 'slide-x');
+  if (mode === 'slide-y') return `translateY(${dir * 18}px)`;
+  if (mode === 'fade') return 'translate(0, 0)';
+  return `translateX(${dir * 24}px)`;
+}
+
+function getActiveBoardData() {
+  if (activeBoardSource === 'gift') {
+    return {
+      source: 'gift',
+      title: currentConfig.giftLeaderboardTitle || '🎁 อันดับส่งเหรียญ',
+      unit: '🪙',
+      emptyText: 'ยังไม่มีข้อมูลการส่งเหรียญ',
+      items: currentGiftStats.topGifters
+    };
+  }
+  return {
+    source: 'like',
+    title: currentConfig.leaderboardTitle || '❤️ อันดับกดใจ',
+    unit: '❤️',
+    emptyText: 'ยังไม่มีข้อมูลการกดใจ',
+    items: currentStats.topLikers
+  };
+}
+
+function applyDisplayModeVisibility() {
+  const showBoard = currentConfig.showLeaderboard !== undefined
+    ? Boolean(currentConfig.showLeaderboard)
+    : true;
+  const mode = normalizeLikeDisplayMode(currentConfig.likeDisplayMode, 'like-only');
+
+  if (!showBoard || mode === 'gift-only') {
+    if (leaderboardBoxEl) leaderboardBoxEl.style.display = 'none';
+    return false;
+  }
+
+  if (leaderboardBoxEl) leaderboardBoxEl.style.display = '';
+  return true;
+}
+
+function restartOverlapCycle() {
+  clearInterval(overlapTimerId);
+  clearTimeout(overlapSwapTimeoutId);
+  overlapTimerId = null;
+  overlapSwapTimeoutId = null;
+
+  const mode = normalizeLikeDisplayMode(currentConfig.likeDisplayMode, 'like-only');
+  if (mode !== 'overlap') {
+    activeBoardSource = mode === 'gift-only' ? 'gift' : 'like';
+    return;
+  }
+
+  const intervalMs = normalizeLikeOverlapIntervalSec(currentConfig.likeOverlapIntervalSec, 8) * 1000;
+  overlapTimerId = setInterval(() => {
+    if (!applyDisplayModeVisibility() || !leaderboardBoxEl) return;
+
+    const anim = normalizeLikeOverlapAnimation(currentConfig.likeOverlapAnimation, 'slide-x');
+    leaderboardBoxEl.style.transition = 'opacity 0.22s ease, transform 0.22s ease';
+    leaderboardBoxEl.style.opacity = '0';
+    leaderboardBoxEl.style.transform = getTransitionOffset(anim, -1);
+
+    overlapSwapTimeoutId = setTimeout(() => {
+      activeBoardSource = activeBoardSource === 'like' ? 'gift' : 'like';
+      prevUserRanks.clear();
+      prevUserScores.clear();
+      hasRenderedOnce = false;
+      renderActiveBoard({ animate: false });
+
+      leaderboardBoxEl.style.transition = 'none';
+      leaderboardBoxEl.style.transform = getTransitionOffset(anim, 1);
+
+      requestAnimationFrame(() => {
+        leaderboardBoxEl.style.transition = 'opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+        leaderboardBoxEl.style.opacity = '1';
+        leaderboardBoxEl.style.transform = 'translate(0, 0)';
+      });
+    }, 220);
+  }, intervalMs);
+}
+
 function applyLikeConfig(cfg = {}) {
   const nextFont =
     cfg.likeFontFamily !== undefined || cfg.fontFamily !== undefined || cfg.font !== undefined
@@ -236,26 +369,31 @@ function applyLikeConfig(cfg = {}) {
           : currentConfig.bgOpacity;
   const safeOpacity = normalizeOpacity(rawOpacity, 0.88);
 
+  const prevMode = normalizeLikeDisplayMode(currentConfig.likeDisplayMode, 'like-only');
+  const nextMode = normalizeLikeDisplayMode(
+    cfg.likeDisplayMode ?? currentConfig.likeDisplayMode,
+    prevMode
+  );
+  const nextAnim = normalizeLikeOverlapAnimation(
+    cfg.likeOverlapAnimation ?? currentConfig.likeOverlapAnimation,
+    'slide-x'
+  );
+  const nextInterval = normalizeLikeOverlapIntervalSec(
+    cfg.likeOverlapIntervalSec ?? currentConfig.likeOverlapIntervalSec,
+    8
+  );
+
   currentConfig = {
     ...currentConfig,
     ...cfg,
     likeScale: safeScale,
     fontFamily: nextFont,
-    bgOpacity: safeOpacity
+    bgOpacity: safeOpacity,
+    likeDisplayMode: nextMode,
+    likeOverlapAnimation: nextAnim,
+    likeOverlapIntervalSec: nextInterval
   };
   applyLikeFontClass(currentConfig.fontFamily);
-
-  const showBoard = currentConfig.showLeaderboard !== undefined
-    ? Boolean(currentConfig.showLeaderboard)
-    : true;
-
-  if (leaderboardBoxEl) {
-    leaderboardBoxEl.style.display = showBoard ? '' : 'none';
-  }
-
-  if (leaderboardTitleEl && typeof currentConfig.leaderboardTitle === 'string') {
-    leaderboardTitleEl.textContent = currentConfig.leaderboardTitle;
-  }
 
   const root = document.documentElement;
   root.style.setProperty('--like-scale', String(currentConfig.likeScale));
@@ -278,7 +416,21 @@ function applyLikeConfig(cfg = {}) {
     }
   }
 
-  renderLikeStats(currentStats, { animate: false });
+  if (nextMode !== 'overlap') {
+    activeBoardSource = nextMode === 'gift-only' ? 'gift' : 'like';
+  }
+
+  const modeChanged =
+    prevMode !== nextMode ||
+    cfg.likeOverlapIntervalSec !== undefined ||
+    cfg.likeOverlapAnimation !== undefined;
+
+  if (modeChanged || !overlapTimerId) {
+    restartOverlapCycle();
+  }
+
+  applyDisplayModeVisibility();
+  renderActiveBoard({ animate: false });
 }
 
 function createLikeRankItem(key) {
@@ -294,7 +446,7 @@ function createLikeRankItem(key) {
       </div>
       <span class="rank-name"></span>
     </div>
-    <span class="rank-count"><span class="count-num">0</span> ❤️</span>
+    <span class="rank-count"><span class="count-num">0</span> <span class="count-unit">❤️</span></span>
   `;
   return itemEl;
 }
@@ -302,10 +454,19 @@ function createLikeRankItem(key) {
 function updateLikeAvatar(avatarEl, name, avatarUrl) {
   if (!avatarEl) return;
   const initial = (String(name || 'ผู้ชม').trim().charAt(0) || 'U').toUpperCase();
-  if (avatarUrl) {
+  if (isSafeAvatarUrl(avatarUrl)) {
     if (avatarEl.dataset.avatarUrl !== avatarUrl) {
       avatarEl.dataset.avatarUrl = avatarUrl;
-      avatarEl.innerHTML = `<img src="${avatarUrl}" referrerpolicy="no-referrer" alt="" onerror="this.onerror=null; this.parentElement.dataset.avatarUrl=''; this.parentElement.textContent='${initial}';">`;
+      avatarEl.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = avatarUrl;
+      img.referrerPolicy = 'no-referrer';
+      img.alt = '';
+      img.onerror = () => {
+        avatarEl.dataset.avatarUrl = '';
+        avatarEl.textContent = initial;
+      };
+      avatarEl.appendChild(img);
     }
   } else {
     avatarEl.dataset.avatarUrl = '';
@@ -325,20 +486,22 @@ function triggerItemAnim(el, className) {
   });
 }
 
-function renderLikeStats(stats = {}, options = { animate: true }) {
-  const shouldAnimate = options?.animate !== false;
-  const normalized = extractLikePayload(stats);
-  currentStats = {
-    topLikers: normalized.topLikers
-  };
-
+function renderActiveBoard(options = { animate: true }) {
+  if (!applyDisplayModeVisibility()) return;
   if (!leaderboardListEl) return;
 
-  const limit = Math.max(1, Math.min(15, Number(currentConfig.topLimit) || 5));
-  const list = currentStats.topLikers.slice(0, limit);
+  const board = getActiveBoardData();
+  const shouldAnimate = options?.animate !== false;
+
+  if (leaderboardTitleEl) {
+    leaderboardTitleEl.textContent = board.title;
+  }
+
+  const limit = Math.max(1, Math.min(20, Number(currentConfig.topLimit) || 5));
+  const list = (Array.isArray(board.items) ? board.items : []).slice(0, limit);
 
   if (!list.length) {
-    leaderboardListEl.innerHTML = '<div class="empty-text">ยังไม่มีข้อมูลการกดใจ</div>';
+    leaderboardListEl.innerHTML = `<div class="empty-text">${board.emptyText}</div>`;
     prevUserRanks.clear();
     prevUserScores.clear();
     hasRenderedOnce = true;
@@ -381,7 +544,9 @@ function renderLikeStats(stats = {}, options = { animate: true }) {
     const name = String(
       user.nickname || user.uniqueId || user.username || user.user || user.name || 'ผู้ชม'
     );
-    const numericScore = Number(user.count ?? user.likes ?? user.likeCount ?? user.score ?? 0) || 0;
+    const numericScore = Number(
+      user.count ?? user.coins ?? user.diamondCount ?? user.likes ?? user.likeCount ?? user.score ?? 0
+    ) || 0;
     const avatar = user.profilePictureUrl || user.avatar || '';
 
     nextRanks.set(key, rank);
@@ -396,13 +561,14 @@ function renderLikeStats(stats = {}, options = { animate: true }) {
     }
 
     itemEl.classList.remove('rank-1', 'rank-2', 'rank-3', 'rank-4', 'rank-5');
-    itemEl.classList.add(`rank-${rank}`);
+    itemEl.classList.add(`rank-${Math.min(rank, 5)}`);
 
     const badgeEl = itemEl.querySelector('.rank-badge-circle');
     const avatarEl = itemEl.querySelector('.user-avatar');
     const frameEl = itemEl.querySelector('.avatar-frame-overlay');
     const nameEl = itemEl.querySelector('.rank-name');
     const countNumEl = itemEl.querySelector('.count-num');
+    const countUnitEl = itemEl.querySelector('.count-unit');
 
     if (badgeEl) badgeEl.textContent = formatRankDisplay(rank);
     updateLikeAvatar(avatarEl, name, avatar);
@@ -414,6 +580,9 @@ function renderLikeStats(stats = {}, options = { animate: true }) {
     }
     if (countNumEl) {
       countNumEl.textContent = numericScore.toLocaleString();
+    }
+    if (countUnitEl) {
+      countUnitEl.textContent = board.unit;
     }
 
     if (shouldAnimate && hasRenderedOnce) {
@@ -481,6 +650,22 @@ function renderLikeStats(stats = {}, options = { animate: true }) {
   hasRenderedOnce = true;
 }
 
+function renderLikeStats(stats = {}, options = { animate: true }) {
+  const normalized = extractLikePayload(stats);
+  currentStats = { topLikers: normalized.topLikers };
+  if (activeBoardSource === 'like') {
+    renderActiveBoard(options);
+  }
+}
+
+function renderGiftStats(stats = {}, options = { animate: false }) {
+  const normalized = extractGiftPayload(stats);
+  currentGiftStats = { topGifters: normalized.topGifters };
+  if (activeBoardSource === 'gift') {
+    renderActiveBoard(options);
+  }
+}
+
 function queueRenderLikeStats(stats, animate = true) {
   queuedStatsPayload = stats;
   queuedStatsAnimate = animate;
@@ -518,15 +703,30 @@ function connectLikeWS() {
         applyLikeConfig(msg.config);
       } else if (msg.type === 'init') {
         if (msg.config) applyLikeConfig(msg.config);
-        renderLikeStats(msg.likeStats || msg.stats || msg, { animate: false });
-      } else if (msg.type === 'resetLikes') {
-        prevUserRanks.clear();
-        prevUserScores.clear();
-        if (pendingStatsFrame !== null) {
-          cancelAnimationFrame(pendingStatsFrame);
-          pendingStatsFrame = null;
+        const likeSrc = msg.likeStats || msg.stats || msg;
+        currentStats = { topLikers: extractLikePayload(likeSrc).topLikers };
+        if (msg.giftStats) {
+          currentGiftStats = { topGifters: extractGiftPayload(msg.giftStats).topGifters };
         }
-        renderLikeStats({ topLikers: [] }, { animate: false });
+        renderActiveBoard({ animate: false });
+      } else if (msg.type === 'resetLikes') {
+        currentStats = { topLikers: [] };
+        if (activeBoardSource === 'like') {
+          prevUserRanks.clear();
+          prevUserScores.clear();
+          if (pendingStatsFrame !== null) {
+            cancelAnimationFrame(pendingStatsFrame);
+            pendingStatsFrame = null;
+          }
+          renderActiveBoard({ animate: false });
+        }
+      } else if (msg.type === 'resetGifts') {
+        currentGiftStats = { topGifters: [] };
+        if (activeBoardSource === 'gift') {
+          prevUserRanks.clear();
+          prevUserScores.clear();
+          renderActiveBoard({ animate: false });
+        }
       } else if (
         msg.type === 'like' ||
         msg.type === 'leaderboard' ||
@@ -537,6 +737,13 @@ function connectLikeWS() {
         msg.type === 'mockLike'
       ) {
         queueRenderLikeStats(msg, true);
+      } else if (
+        msg.type === 'gift' ||
+        msg.type === 'giftStats' ||
+        msg.type === 'giftUpdate' ||
+        msg.type === 'mockGift'
+      ) {
+        renderGiftStats(msg, activeBoardSource === 'gift');
       }
     } catch (_) {}
   };
@@ -553,5 +760,5 @@ function connectLikeWS() {
 }
 
 applyLikeConfig(currentConfig);
-renderLikeStats(currentStats, { animate: false });
+renderActiveBoard({ animate: false });
 connectLikeWS();
