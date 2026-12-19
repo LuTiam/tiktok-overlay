@@ -680,7 +680,7 @@ input[type="color"] {
 }
 
 /* ==========================================
-   🎵 แท็บเสียงของขวัญ & ดรอปดาวน์ (จัดหน้าตาใหม่)
+   🎵 แท็บเสียงของขวัญ & ดรอปดาวน์
    ========================================== */
 .gift-sound-card {
   display: flex;
@@ -713,7 +713,7 @@ input[type="color"] {
   gap: 12px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .gift-sound-selector-grid {
     grid-template-columns: 1fr;
   }
@@ -907,7 +907,7 @@ input[type="color"] {
   border-radius: 13px;
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
-  margin-bottom: 0;
+  margin: 0;
 }
 
 .gift-selected-icon {
@@ -1121,7 +1121,7 @@ input[type="color"] {
 }
 
 /* ==========================================
-   🗂️ Modal รายชื่อ Sub Sticker
+   🗂️ Modal ทดสอบเสียง & รายชื่อ Sub Sticker
    ========================================== */
 .modal-backdrop {
   position: fixed;
@@ -1184,6 +1184,30 @@ input[type="color"] {
 
 .modal-body {
   padding: 18px 20px;
+}
+
+.test-sound-preview-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 12px;
+}
+
+.test-sound-preview-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.test-sound-preview-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 
 .sub-sticker-delete-list {

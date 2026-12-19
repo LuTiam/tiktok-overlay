@@ -2383,9 +2383,10 @@ async function startConnection(isManual = false, options = {}) {
     }
 
     const isStaleStatsExpired = disconnectedAt > 0 && (now - disconnectedAt >= STALE_STATS_TTL_MS);
-    const shouldResetStats =
-        isStaleStatsExpired ||
-        (!preserveStats && (!disconnectedAt || autoReconnectUsername !== cleanInput));
+    const isChannelChanged =
+        Boolean(autoReconnectUsername) &&
+        autoReconnectUsername.toLowerCase() !== cleanInput.toLowerCase();
+    const shouldResetStats = isStaleStatsExpired || (!preserveStats && isChannelChanged);
 
     if (!fromAutoReconnect) {
         clearAutoReconnectTimer();

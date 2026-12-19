@@ -457,7 +457,7 @@ const giftSoundCustomFileInput =
 const giftSoundCustomNameEl =
   document.getElementById('giftSoundCustomName') ||
   document.getElementById('giftSoundFileNameText');
-const clearGiftSoundFileBtn = document.getElementById('giftSoundClearFileBtn');
+const clearGiftSoundFileBtn = document.getElementById('clearGiftSoundFileBtn');
 const saveGiftSoundRuleBtn = document.getElementById('saveGiftSoundRuleBtn');
 const previewGiftSoundRuleBtn = document.getElementById('previewGiftSoundRuleBtn');
 const clearAllKnownGiftsBtn = document.getElementById('clearAllKnownGiftsBtn');
@@ -758,7 +758,6 @@ function shouldPlaySubStickerSoundForEvent(ev) {
     return true;
   }
 
-  // ถ้าส่ง Sub Sticker ติดกันในข้อความ/ชุดเดียวกัน จะดังแค่อันแรกสุด
   return !isSameBurst;
 }
 
@@ -2685,9 +2684,14 @@ function bindEvents() {
   });
 
   resetDefaultBtn?.addEventListener('click', () => {
-    const resetCfg = { ...defaultConfig, username: usernameInput?.value?.trim() || defaultConfig.username };
+    const { giftSoundRules: _ignoredRules, ...defaultWithoutRules } = defaultConfig;
+    const resetCfg = {
+      ...defaultWithoutRules,
+      username: usernameInput?.value?.trim() || defaultConfig.username,
+      giftSoundRules
+    };
     applyConfigToForm(resetCfg);
-    sendConfigUpdate(resetCfg, 'คืนค่าเริ่มต้นเรียบร้อยแล้วครับ');
+    sendConfigUpdate(defaultWithoutRules, 'คืนค่าเริ่มต้นเรียบร้อยแล้วครับ (คงกฎเสียงเดิมไว้)');
   });
 
   mockLikeBtn?.addEventListener('click', async () => {

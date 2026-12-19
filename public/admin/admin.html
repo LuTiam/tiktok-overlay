@@ -10,286 +10,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Itim&family=Kanit:wght@400;600;700;800&family=Mali:wght@500;600;700&family=Pattaya&family=Sriracha&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="/admin/admin.css">
-    <style>
-        .gift-sound-card {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-
-        .gift-sound-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-
-        .gift-sound-header h3 {
-            margin: 0;
-        }
-
-        .gift-sound-subhint {
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-
-        .gift-sound-selector-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
-        }
-
-        .gift-sound-selected-banner {
-            margin: 0 !important;
-            padding: 12px 14px;
-            border-radius: 12px;
-            border: 1px solid var(--border-subtle);
-            background: rgba(255, 255, 255, 0.03);
-        }
-
-        .gift-sound-toggle-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 10px 14px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border-subtle);
-        }
-
-        .gift-sound-audio-box {
-            padding: 12px 14px;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.025);
-            border: 1px solid var(--border-subtle);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .gift-sound-custom-file-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            flex-wrap: wrap;
-            padding-top: 8px;
-            border-top: 1px dashed rgba(255, 255, 255, 0.08);
-        }
-
-        .gift-sound-custom-name {
-            font-size: 12px;
-            color: var(--text-muted);
-            word-break: break-word;
-        }
-
-        .gift-sound-actions-wrap {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            padding-top: 12px;
-            border-top: 1px solid var(--border-subtle);
-        }
-
-        .gift-sound-actions-primary {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .gift-sound-actions-danger {
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(5, 8, 15, 0.76);
-            backdrop-filter: blur(8px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            z-index: 9000;
-        }
-
-        .modal-card {
-            width: 100%;
-            max-width: 460px;
-            background: #141518;
-            border: 1px solid var(--border-strong);
-            border-radius: var(--radius-lg);
-            box-shadow: 0 24px 54px rgba(0, 0, 0, 0.65);
-            overflow: hidden;
-        }
-
-        .modal-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 16px 20px;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-
-        .modal-header h3 {
-            font-size: 15.5px;
-            font-weight: 800;
-            margin: 0;
-            color: var(--text-main);
-        }
-
-        .modal-close-btn {
-            width: 30px;
-            height: 30px;
-            border-radius: 8px;
-            border: 1px solid var(--border-subtle);
-            background: rgba(255, 255, 255, 0.04);
-            color: var(--text-muted);
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .modal-close-btn:hover {
-            color: var(--text-main);
-            background: rgba(255, 77, 109, 0.18);
-            border-color: rgba(255, 77, 109, 0.45);
-        }
-
-        .modal-body {
-            padding: 18px 20px;
-        }
-
-        .sub-sticker-delete-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            max-height: 300px;
-            overflow-y: auto;
-        }
-
-        .sub-sticker-delete-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 9px 12px;
-            border-radius: var(--radius-sm);
-            background: var(--bg-input);
-            border: 1px solid var(--border-subtle);
-        }
-
-        .sub-sticker-delete-left {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 0;
-            flex: 1;
-        }
-
-        .sub-sticker-delete-icon {
-            width: 34px;
-            height: 34px;
-            min-width: 34px;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.06);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 16px;
-            overflow: hidden;
-            flex-shrink: 0;
-        }
-
-        .sub-sticker-delete-icon img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            display: block;
-        }
-
-        .sub-sticker-delete-info {
-            min-width: 0;
-            flex: 1;
-        }
-
-        .sub-sticker-delete-name {
-            font-size: 13.5px;
-            font-weight: 700;
-            color: var(--text-main);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .sub-sticker-delete-meta {
-            font-size: 11.5px;
-            color: var(--text-muted);
-            margin-top: 1px;
-        }
-
-        .sub-sticker-delete-empty {
-            background: var(--bg-input);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            padding: 22px 14px;
-            text-align: center;
-            font-size: 13px;
-            color: var(--text-muted);
-        }
-
-        .test-sound-preview-card {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 14px;
-            border-radius: var(--radius-sm);
-            background: var(--bg-input);
-            border: 1px solid var(--border-subtle);
-            margin-bottom: 12px;
-        }
-
-        .test-sound-preview-title {
-            font-size: 14px;
-            font-weight: 800;
-            color: var(--text-main);
-        }
-
-        .test-sound-preview-sub {
-            font-size: 12px;
-            color: var(--text-muted);
-            margin-top: 2px;
-        }
-
-        .modal-footer {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 10px;
-            padding: 12px 20px;
-            border-top: 1px solid var(--border-subtle);
-            background: rgba(11, 15, 23, 0.45);
-        }
-
-        @media (max-width: 720px) {
-            .gift-sound-selector-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
 </head>
 
 <body>
@@ -298,7 +18,7 @@
             <h1>🎛️ TikTok Live Overlay Admin</h1>
             <nav class="admin-tab-bar" role="tablist">
                 <button type="button" class="admin-tab-btn active" data-admin-tab="like">❤️ กดใจ</button>
-                <button type="button" class="admin-tab-btn" data-admin-tab="gift">🪙เหรียญ</button>
+                <button type="button" class="admin-tab-btn" data-admin-tab="gift">🪙 เหรียญ</button>
                 <button type="button" class="admin-tab-btn" data-admin-tab="gift-alert">🔔 แจ้งเตือน</button>
                 <button type="button" class="admin-tab-btn" data-admin-tab="timer">⏱️ ตัวนับเวลา</button>
                 <button type="button" class="admin-tab-btn" data-admin-tab="gift-sound">🎶 เสียงของขวัญ</button>
@@ -427,8 +147,7 @@
 
                         <div class="row">
                             <button type="button" class="btn btn-primary" id="saveBtn">💾 บันทึกการตั้งค่ากดใจ</button>
-                            <button type="button" class="btn btn-secondary" id="resetDefaultBtn">↺
-                                คืนค่าเริ่มต้น</button>
+                            <button type="button" class="btn btn-secondary" id="resetDefaultBtn">↺ คืนค่าเริ่มต้น</button>
                         </div>
                     </div>
 
@@ -436,10 +155,8 @@
                         <h3>🧪 ทดสอบและจัดการข้อมูลกดใจ</h3>
                         <div class="row" style="flex-wrap: wrap;">
                             <button type="button" class="btn btn-primary btn-sm" id="mockLikeBtn">❤️ จำลองกดใจ</button>
-                            <button type="button" class="btn btn-secondary btn-sm" id="clearMockLikeBtn">🧹
-                                ล้างยอดจำลองกดใจ</button>
-                            <button type="button" class="btn btn-danger btn-sm" id="resetLikesBtn">🗑️
-                                รีเซ็ตยอดกดใจ</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="clearMockLikeBtn">🧹 ล้างยอดจำลองกดใจ</button>
+                            <button type="button" class="btn btn-danger btn-sm" id="resetLikesBtn">🗑️ รีเซ็ตยอดกดใจ</button>
                         </div>
                     </div>
                 </div>
@@ -447,20 +164,27 @@
                 <div class="card preview-card">
                     <h3>👁️ ตัวอย่าง Overlay กดใจ</h3>
                     <div class="preview-frame-wrap">
-                        <iframe id="previewFrame" src="/overlay-like.html" title="Like Overlay Preview"></iframe>
+                        <iframe id="previewFrame" src="/overlays/like/overlay-like.html" title="Like Overlay Preview"></iframe>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- ==========================================
-     2) แท็บเหรียญ (gift)
-     ========================================== -->
+         2) แท็บเหรียญ (gift)
+         ========================================== -->
         <div class="admin-tab-panel" data-tab-panel="gift" id="admin-panel-gift">
             <div class="main-layout">
                 <div>
                     <div class="card">
                         <h3>🎁 ตั้งค่า Overlay เหรียญ</h3>
+
+                        <div class="form-group">
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="showGiftLeaderboard" checked>
+                                <span>แสดงตารางอันดับส่งเหรียญ</span>
+                            </label>
+                        </div>
 
                         <div class="two-col">
                             <div class="form-group">
@@ -504,33 +228,27 @@
 
                         <div class="two-col">
                             <div class="form-group">
-                                <label for="giftBgOpacity">ความทึบพื้นหลังการ์ด (<span
-                                        id="giftOpacityVal">88%</span>)</label>
+                                <label for="giftBgOpacity">ความทึบพื้นหลังการ์ด (<span id="giftOpacityVal">88%</span>)</label>
                                 <input type="range" id="giftBgOpacity" min="0" max="1" step="0.02" value="0.88">
                             </div>
 
                             <div class="form-group">
-                                <label for="giftScale">ขนาด Overlay เหรียญ (<span
-                                        id="giftScaleVal">100%</span>)</label>
+                                <label for="giftScale">ขนาด Overlay เหรียญ (<span id="giftScaleVal">100%</span>)</label>
                                 <input type="range" id="giftScale" min="0.5" max="2.5" step="0.05" value="1">
                             </div>
                         </div>
 
                         <div class="row">
-                            <button type="button" class="btn btn-primary" id="saveGiftConfigBtn">💾
-                                บันทึกการตั้งค่าเหรียญ</button>
+                            <button type="button" class="btn btn-primary" id="saveGiftConfigBtn">💾 บันทึกการตั้งค่าเหรียญ</button>
                         </div>
                     </div>
 
                     <div class="card">
                         <h3>🧪 ทดสอบและจัดการข้อมูลเหรียญ</h3>
                         <div class="row" style="flex-wrap: wrap;">
-                            <button type="button" class="btn btn-primary btn-sm" id="mockGiftBtn">🎁
-                                จำลองส่งของขวัญ</button>
-                            <button type="button" class="btn btn-secondary btn-sm" id="clearMockGiftBtn">🧹
-                                ล้างยอดจำลองเหรียญ</button>
-                            <button type="button" class="btn btn-danger btn-sm" id="resetGiftsBtn">🗑️
-                                รีเซ็ตยอดเหรียญ</button>
+                            <button type="button" class="btn btn-primary btn-sm" id="mockGiftBtn">🎁 จำลองส่งของขวัญ</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="clearMockGiftBtn">🧹 ล้างยอดจำลองเหรียญ</button>
+                            <button type="button" class="btn btn-danger btn-sm" id="resetGiftsBtn">🗑️ รีเซ็ตยอดเหรียญ</button>
                         </div>
                     </div>
                 </div>
@@ -538,7 +256,7 @@
                 <div class="card preview-card">
                     <h3>👁️ ตัวอย่าง Overlay เหรียญ</h3>
                     <div class="preview-frame-wrap">
-                        <iframe id="giftPreviewFrame" src="/overlay-gift.html" title="Gift Overlay Preview"></iframe>
+                        <iframe id="giftPreviewFrame" src="/overlays/gift/overlay-gift.html" title="Gift Overlay Preview"></iframe>
                     </div>
                 </div>
             </div>
@@ -556,16 +274,11 @@
                         <div class="form-group">
                             <label>เลือกประเภทอีเวนต์ที่ต้องการปรับแต่ง</label>
                             <div class="alert-event-tabs" id="giftAlertEventTabs">
-                                <button type="button" class="alert-event-tab active" data-alert-event="gift">🎁
-                                    ของขวัญ</button>
-                                <button type="button" class="alert-event-tab" data-alert-event="follow">💖
-                                    ผู้ติดตาม</button>
-                                <button type="button" class="alert-event-tab" data-alert-event="share">🔁
-                                    แชร์สตรีม</button>
-                                <button type="button" class="alert-event-tab" data-alert-event="superfan">🌟
-                                    แฟนตัวยง</button>
-                                <button type="button" class="alert-event-tab" data-alert-event="subscribe">💎
-                                    สมัครสมาชิก</button>
+                                <button type="button" class="alert-event-tab active" data-alert-event="gift">🎁 ของขวัญ</button>
+                                <button type="button" class="alert-event-tab" data-alert-event="follow">💖 ผู้ติดตาม</button>
+                                <button type="button" class="alert-event-tab" data-alert-event="share">🔁 แชร์สตรีม</button>
+                                <button type="button" class="alert-event-tab" data-alert-event="superfan">🌟 แฟนตัวยง</button>
+                                <button type="button" class="alert-event-tab" data-alert-event="subscribe">💎 สมัครสมาชิก</button>
                             </div>
                         </div>
 
@@ -623,14 +336,12 @@
 
                         <div class="two-col">
                             <div class="form-group">
-                                <label for="giftAlertBgOpacity">ความทึบพื้นหลัง (<span
-                                        id="giftAlertOpacityVal">90%</span>)</label>
+                                <label for="giftAlertBgOpacity">ความทึบพื้นหลัง (<span id="giftAlertOpacityVal">90%</span>)</label>
                                 <input type="range" id="giftAlertBgOpacity" min="0" max="1" step="0.02" value="0.9">
                             </div>
 
                             <div class="form-group">
-                                <label for="giftAlertTextShadowBlur">ความฟุ้งเงาตัวอักษร (<span
-                                        id="giftAlertTextShadowBlurVal">10px</span>)</label>
+                                <label for="giftAlertTextShadowBlur">ความฟุ้งเงาตัวอักษร (<span id="giftAlertTextShadowBlurVal">10px</span>)</label>
                                 <input type="range" id="giftAlertTextShadowBlur" min="0" max="30" step="1" value="10">
                             </div>
                         </div>
@@ -659,8 +370,7 @@
 
                         <div class="two-col">
                             <div class="form-group">
-                                <label for="giftAlertSoundMode"
-                                    id="giftAlertSoundModeLabel">โหมดเสียงแจ้งเตือนของขวัญ</label>
+                                <label for="giftAlertSoundMode" id="giftAlertSoundModeLabel">โหมดเสียงแจ้งเตือนของขวัญ</label>
                                 <select id="giftAlertSoundMode">
                                     <option value="chime">Chime (ใสๆ นุ่มนวล)</option>
                                     <option value="sparkle">Sparkle (วิ้งๆ สดใส)</option>
@@ -672,64 +382,51 @@
                             </div>
 
                             <div class="form-group">
-                                <label for="giftAlertSoundVolume">ความดังเสียง (<span
-                                        id="giftAlertSoundVolumeVal">75%</span>)</label>
+                                <label for="giftAlertSoundVolume">ความดังเสียง (<span id="giftAlertSoundVolumeVal">75%</span>)</label>
                                 <input type="range" id="giftAlertSoundVolume" min="0" max="1" step="0.05" value="0.75">
                             </div>
                         </div>
 
                         <div class="form-group">
                             <div class="row" style="flex-wrap: wrap;">
-                                <button type="button" class="btn btn-secondary btn-sm" id="uploadGiftAlertSoundBtn">📁
-                                    อัปโหลดเสียงส่วนตัว</button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="uploadGiftAlertSoundBtn">📁 อัปโหลดเสียงส่วนตัว</button>
                                 <input type="file" id="giftAlertCustomSoundFile" accept="audio/*" style="display:none;">
-                                <button type="button" class="btn btn-secondary btn-sm" id="previewGiftAlertSoundBtn">🔊
-                                    เช็กเสียง Overlay</button>
-                                <button type="button" class="btn btn-danger btn-xs" id="clearGiftAlertSoundBtn"
-                                    style="display:none;">ลบไฟล์เสียง</button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="previewGiftAlertSoundBtn">🔊 เช็กเสียง Overlay</button>
+                                <button type="button" class="btn btn-danger btn-xs" id="clearGiftAlertSoundBtn" style="display:none;">ลบไฟล์เสียง</button>
                             </div>
-                            <div id="giftAlertCustomSoundName"
-                                style="font-size:12px;color:var(--text-muted);margin-top:6px;"></div>
+                            <div id="giftAlertCustomSoundName" style="font-size:12px;color:var(--text-muted);margin-top:6px;"></div>
                         </div>
 
                         <div class="row" style="flex-wrap: wrap;">
-                            <button type="button" class="btn btn-primary" id="saveGiftAlertConfigBtn">💾
-                                บันทึกการตั้งค่าแจ้งเตือน</button>
-                            <button type="button" class="btn btn-secondary" id="testGiftAlertBtn">🔔
-                                ทดสอบแจ้งเตือน</button>
-                            <button type="button" class="btn btn-secondary" id="testQueueAlertBtn">📥
-                                ทดสอบเข้าคิว</button>
+                            <button type="button" class="btn btn-primary" id="saveGiftAlertConfigBtn">💾 บันทึกการตั้งค่าแจ้งเตือน</button>
+                            <button type="button" class="btn btn-secondary" id="testGiftAlertBtn">🔔 ทดสอบแจ้งเตือน</button>
+                            <button type="button" class="btn btn-secondary" id="testQueueAlertBtn">📥 ทดสอบเข้าคิว</button>
                         </div>
                     </div>
                 </div>
 
                 <div>
-                    <div class="card preview-card">
+                    <div class="card preview-card" id="giftAlertPreviewBox">
                         <h3>👁️ ตัวอย่าง Overlay แจ้งเตือนของขวัญ</h3>
                         <div class="preview-frame-wrap">
-                            <iframe id="giftAlertPreviewFrame" data-preview-src="/overlay-gift-alert.html"
-                                src="/overlay-gift-alert.html" title="Gift Alert Overlay Preview"></iframe>
-                            <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">
-                                ปิดการฝังเสียงในหน้า Admin แล้ว เสียงแจ้งเตือนจะดังเฉพาะที่หน้า <code>/overlay-gift-alert.html</code>
-                            </div>
+                            <iframe id="giftAlertPreviewFrame" data-preview-src="/overlays/gift-alert/overlay-gift-alert.html"
+                                src="/overlays/gift-alert/overlay-gift-alert.html" title="Gift Alert Overlay Preview"></iframe>
+                        </div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">
+                            ปิดการฝังเสียงในหน้า Admin แล้ว เสียงแจ้งเตือนจะดังเฉพาะที่หน้า <code>/overlays/gift-alert/overlay-gift-alert.html</code>
                         </div>
                     </div>
 
                     <div class="card alert-queue-panel" id="giftAlertQueuePanel">
-                        <div class="alert-queue-header"
-                            style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-                            <div style="display:flex;align-items:center;gap:8px;">
-                                <h3 style="margin:0;">📋 คิวแจ้งเตือนที่รอแสดงผล</h3>
-                                <span id="giftAlertQueueCount"
-                                    style="font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(244,114,182,0.16);color:#f472b6;border:1px solid rgba(244,114,182,0.35);">คิวรอ:
-                                    0</span>
+                        <div class="alert-queue-header">
+                            <div class="alert-queue-title-wrap">
+                                <h3>📋 คิวแจ้งเตือนที่รอแสดงผล</h3>
+                                <span id="giftAlertQueueCount" class="alert-queue-badge">คิวรอ: 0</span>
                             </div>
-                            <button type="button" class="btn btn-danger btn-xs" id="clearGiftAlertQueueBtn"
-                                disabled>🗑️ เคลียร์คิว</button>
+                            <button type="button" class="btn btn-danger btn-xs" id="clearGiftAlertQueueBtn" disabled>🗑️ เคลียร์คิว</button>
                         </div>
-                        <div id="giftAlertQueueList"
-                            style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;">
-                            <div style="font-size:12.5px;color:var(--text-muted);">ไม่มีรายการรอในคิว</div>
+                        <div id="giftAlertQueueList" class="alert-queue-list">
+                            <div class="alert-queue-empty">ไม่มีรายการรอในคิว</div>
                         </div>
                     </div>
                 </div>
@@ -763,28 +460,20 @@
                                 <div class="timer-adjust-btns">
                                     <button type="button" class="btn timer-btn-plus" id="timerAdd1mBtn">+1 นาที</button>
                                     <button type="button" class="btn timer-btn-plus" id="timerAdd5mBtn">+5 นาที</button>
-                                    <button type="button" class="btn timer-btn-plus" id="timerAdd10mBtn">+10
-                                        นาที</button>
-                                    <button type="button" class="btn timer-btn-plus" id="timerAdd30mBtn">+30
-                                        นาที</button>
-                                    <button type="button" class="btn timer-btn-plus span-full" id="timerAdd1hBtn">+1
-                                        ชม.</button>
+                                    <button type="button" class="btn timer-btn-plus" id="timerAdd10mBtn">+10 นาที</button>
+                                    <button type="button" class="btn timer-btn-plus" id="timerAdd30mBtn">+30 นาที</button>
+                                    <button type="button" class="btn timer-btn-plus span-full" id="timerAdd1hBtn">+1 ชม.</button>
                                 </div>
                             </div>
 
                             <div class="timer-adjust-box">
                                 <div class="timer-adjust-title">ลดเวลา (-)</div>
                                 <div class="timer-adjust-btns">
-                                    <button type="button" class="btn timer-btn-minus" id="timerSub1mBtn">-1
-                                        นาที</button>
-                                    <button type="button" class="btn timer-btn-minus" id="timerSub5mBtn">-5
-                                        นาที</button>
-                                    <button type="button" class="btn timer-btn-minus" id="timerSub10mBtn">-10
-                                        นาที</button>
-                                    <button type="button" class="btn timer-btn-minus" id="timerSub30mBtn">-30
-                                        นาที</button>
-                                    <button type="button" class="btn timer-btn-minus span-full" id="timerSub1hBtn">-1
-                                        ชม.</button>
+                                    <button type="button" class="btn timer-btn-minus" id="timerSub1mBtn">-1 นาที</button>
+                                    <button type="button" class="btn timer-btn-minus" id="timerSub5mBtn">-5 นาที</button>
+                                    <button type="button" class="btn timer-btn-minus" id="timerSub10mBtn">-10 นาที</button>
+                                    <button type="button" class="btn timer-btn-minus" id="timerSub30mBtn">-30 นาที</button>
+                                    <button type="button" class="btn timer-btn-minus span-full" id="timerSub1hBtn">-1 ชม.</button>
                                 </div>
                             </div>
                         </div>
@@ -848,15 +537,12 @@
 
                         <div class="two-col">
                             <div class="form-group">
-                                <label for="timerSmallFontScaleRange">สเกลข้อความรอง (<span
-                                        id="timerSmallFontScaleVal">100%</span>)</label>
-                                <input type="range" id="timerSmallFontScaleRange" min="0.7" max="1.6" step="0.05"
-                                    value="1">
+                                <label for="timerSmallFontScaleRange">สเกลข้อความรอง (<span id="timerSmallFontScaleVal">100%</span>)</label>
+                                <input type="range" id="timerSmallFontScaleRange" min="0.7" max="1.6" step="0.05" value="1">
                             </div>
 
                             <div class="form-group">
-                                <label for="timerBgOpacityRange">ความทึบพื้นหลัง (<span
-                                        id="timerBgOpacityVal">88%</span>)</label>
+                                <label for="timerBgOpacityRange">ความทึบพื้นหลัง (<span id="timerBgOpacityVal">88%</span>)</label>
                                 <input type="range" id="timerBgOpacityRange" min="0" max="1" step="0.02" value="0.88">
                             </div>
                         </div>
@@ -869,20 +555,16 @@
                         </div>
 
                         <div class="row">
-                            <button type="button" class="btn btn-primary" id="saveTimerConfigBtn">💾
-                                บันทึกการตั้งค่าตัวจับเวลา</button>
+                            <button type="button" class="btn btn-primary" id="saveTimerConfigBtn">💾 บันทึกการตั้งค่าตัวจับเวลา</button>
                         </div>
                     </div>
 
                     <div class="card">
                         <h3>✨ รูปตกแต่งบนตัวจับเวลา (PNG / GIF)</h3>
                         <div class="row" style="margin-bottom: 12px; flex-wrap: wrap;">
-                            <button type="button" class="btn btn-secondary btn-sm" id="addTimerDecorBtn">➕
-                                เพิ่มรูปตกแต่ง</button>
-                            <button type="button" class="btn btn-danger btn-sm" id="clearAllTimerDecorBtn">🗑️
-                                ลบรูปทั้งหมด</button>
-                            <input type="file" id="timerDecorFileInput" accept="image/png,image/gif,image/webp" multiple
-                                style="display:none;">
+                            <button type="button" class="btn btn-secondary btn-sm" id="addTimerDecorBtn">➕ เพิ่มรูปตกแต่ง</button>
+                            <button type="button" class="btn btn-danger btn-sm" id="clearAllTimerDecorBtn">🗑️ ลบรูปทั้งหมด</button>
+                            <input type="file" id="timerDecorFileInput" accept="image/png,image/gif,image/webp" multiple style="display:none;">
                         </div>
                         <div class="decor-list" id="timerDecorList"></div>
                     </div>
@@ -891,7 +573,7 @@
                 <div class="card preview-card">
                     <h3>👁️ ตัวอย่าง Overlay ตัวจับเวลา</h3>
                     <div class="preview-frame-wrap">
-                        <iframe id="timerPreviewFrame" src="/overlay-timer.html" title="Timer Overlay Preview"></iframe>
+                        <iframe id="timerPreviewFrame" src="/overlays/timer/overlay-timer.html" title="Timer Overlay Preview"></iframe>
                     </div>
                 </div>
             </div>
@@ -941,8 +623,7 @@
                             <div class="gift-selected-icon" id="giftSoundSelectedIcon">🎁</div>
                             <div class="gift-selected-meta">
                                 <div class="gift-selected-name" id="giftSoundSelectedName">ยังไม่ได้เลือกของขวัญ</div>
-                                <div class="gift-selected-sub" id="giftSoundSelectedMeta">เลือกจากรายการด้านซ้าย
-                                    หรือพิมพ์ชื่อ/Gift ID ด้านขวา</div>
+                                <div class="gift-selected-sub" id="giftSoundSelectedMeta">เลือกจากรายการด้านซ้าย หรือพิมพ์ชื่อ/Gift ID ด้านขวา</div>
                             </div>
                         </div>
 
@@ -968,37 +649,29 @@
                                 </div>
 
                                 <div class="form-group" style="margin-bottom:0;">
-                                    <label for="giftSoundVolume">ความดังเสียง (<span
-                                            id="giftSoundVolumeVal">80%</span>)</label>
+                                    <label for="giftSoundVolume">ความดังเสียง (<span id="giftSoundVolumeVal">80%</span>)</label>
                                     <input type="range" id="giftSoundVolume" min="0" max="100" step="5" value="80">
                                 </div>
                             </div>
 
                             <div class="gift-sound-custom-file-row">
                                 <div class="row" style="gap:8px;flex-wrap:wrap;">
-                                    <button type="button" class="btn btn-secondary btn-sm" id="uploadGiftSoundBtn">📁
-                                        เลือกไฟล์เสียงส่วนตัว</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="uploadGiftSoundBtn">📁 เลือกไฟล์เสียงส่วนตัว</button>
                                     <input type="file" id="giftSoundCustomFile" accept="audio/*" style="display:none;">
-                                    <button type="button" class="btn btn-danger btn-xs" id="clearGiftSoundFileBtn"
-                                        style="display:none;">ลบไฟล์เสียง</button>
+                                    <button type="button" class="btn btn-danger btn-xs" id="clearGiftSoundFileBtn" style="display:none;">ลบไฟล์เสียง</button>
                                 </div>
-                                <div id="giftSoundCustomName" class="gift-sound-custom-name">
-                                    ยังไม่ได้เพิ่มไฟล์เสียงส่วนตัว</div>
+                                <div id="giftSoundCustomName" class="gift-sound-custom-name">ยังไม่ได้เพิ่มไฟล์เสียงส่วนตัว</div>
                             </div>
                         </div>
 
                         <div class="gift-sound-actions-wrap">
                             <div class="gift-sound-actions-primary">
-                                <button type="button" class="btn btn-primary" id="saveGiftSoundRuleBtn">💾
-                                    บันทึกเสียงของขวัญนี้</button>
-                                <button type="button" class="btn btn-secondary" id="openTestSoundModalBtn">🔊
-                                    ทดสอบเสียง</button>
+                                <button type="button" class="btn btn-primary" id="saveGiftSoundRuleBtn">💾 บันทึกเสียงของขวัญนี้</button>
+                                <button type="button" class="btn btn-secondary" id="openTestSoundModalBtn">🔊 ทดสอบเสียง</button>
                             </div>
                             <div class="gift-sound-actions-danger">
-                                <button type="button" class="btn btn-danger btn-sm" id="clearAllKnownGiftsBtn">🧹
-                                    ล้างรายการของขวัญทั้งหมด</button>
-                                <button type="button" class="btn btn-secondary btn-sm" id="openDeleteSubStickerModalBtn">🗑️
-                                    ลบ Sub Sticker</button>
+                                <button type="button" class="btn btn-danger btn-sm" id="clearAllKnownGiftsBtn">🧹 ล้างรายการของขวัญทั้งหมด</button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="openDeleteSubStickerModalBtn">🗑️ ลบ Sub Sticker</button>
                             </div>
                         </div>
                     </div>
@@ -1007,8 +680,7 @@
                 <div class="card">
                     <div class="gift-rules-head">
                         <h3>📜 รายการกฎเสียงที่บันทึกไว้</h3>
-                        <input type="text" class="gift-rules-search" id="giftSoundRulesSearch"
-                            placeholder="ค้นหากฎเสียง...">
+                        <input type="text" class="gift-rules-search" id="giftSoundRulesSearch" placeholder="ค้นหากฎเสียง...">
                     </div>
                     <div id="giftSoundRulesList"></div>
                 </div>
